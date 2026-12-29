@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readYear,readWant,editionSignals} from './goodreads.js'
+import {readYear,readWant,editionSignals,editionCover,shortDescription} from './goodreads.js'
 import {profileId,parseCSV,stats,exclusions,storyBooks} from './public/books.js'
-import {picks,swapPick,extractTopics} from './public/picks.js'
+import {picks,swapPick,extractTopics,catalogueSummary} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
   for(const u of ['https://www.goodreads.com/user/show/123?ref=nav_profile_l','goodreads.com/user/show/123-name','https://goodreads.com/user/year_in_books/2026/123','https://m.goodreads.com/review/list/123?shelf=read']) assert.equal(profileId(u),'123')
@@ -126,4 +126,23 @@ test('only accept a complete, public Want to Read shelf',async()=>{
  assert.equal(await readWant(n=>n===1?page('A'):'Sign in'),null)
  assert.equal(await readWant(()=>page('A')),null)
  assert.deepEqual(await readWant(()=>'<h1>Want to Read (0)</h1>'),[])
+})
+
+test('book details prefer a short complete sentence and omit promotional headers',()=>{
+ const lead='A traveler comes home after twenty years away.'
+ assert.equal(shortDescription('Winner of a literary prize. '+lead+' The rest of the plot follows.'),lead)
+ assert.equal(shortDescription('Very long '.repeat(25)+'. '+lead),lead)
+ assert.equal(shortDescription(''), '')
+ const brief=shortDescription('Another chapter '.repeat(38))
+ assert.ok(brief.length<=175&&brief.split(' ').length<=24)
+ assert.ok(brief.endsWith('…'))
+})
+
+test('extract only local cover paths and match editorial blurbs by both title and author',()=>{
+ const html='<meta property="og:image" content="https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/999i/123.jpg">'
+ assert.equal(editionCover(html),'/cover/999i/123.jpg')
+ assert.equal(editionCover(html.replace('999i/123.jpg','../other.jpg')),undefined)
+ assert.equal(editionCover(''),undefined)
+ assert.ok(catalogueSummary({title:'Anything You Want',author:'Derek Sivers'}))
+ assert.equal(catalogueSummary({title:'Anything You Want',author:'Another Author'}),undefined)
 })

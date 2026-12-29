@@ -204,6 +204,10 @@ export function extractTopics(genres,description){
   return [...new Set([...lookup(genres.join(' '),genreMap),...lookup(description,clueMap)])]
 }
 const titleKey=title=>normalize(title.split(':')[0].split(' (')[0])
+export function catalogueSummary(book){
+  const key=titleKey(book.title)
+  return catalogue.find(b=>titleKey(b.title)===key&&normalize(b.author)===normalize(book.author))?.copy
+}
 function tagsFor(b){
   const key=titleKey(b.title)
   const known=catalogue.find(book=>titleKey(book.title)===key)

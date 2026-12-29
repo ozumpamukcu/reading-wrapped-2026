@@ -28,12 +28,31 @@ export function readYear(html) {
 }
 
 // Read just the public genre chips and the publisher description for this edition.
-// Reduce the text to topic labels before it leaves the server.
 export function editionSignals(html){
   const genres = Array.from(html.matchAll(/BookPageMetadataSection__genreButton[^>]*>\s*<a[^>]*\/genres\/([a-z0-9-]+)["']/gi),m=>m[1].replaceAll('-',' ')).slice(0,16)
   const start = html.indexOf('BookPageMetadataSection__description')
   const description = start<0?'':decode((html.slice(start,start+16000).match(/<span class="Formatted">([\s\S]*?)<\/span>/)?.[1]||'').replace(/<[^>]*>/g,' '))
   return {genres,description}
+}
+
+// Only send a brief excerpt of the public edition description to the shelf.
+const sentences=new Intl.Segmenter('en',{granularity:'sentence'})
+export function shortDescription(description){
+  const text=description.replace(/\s+/g,' ').trim()
+  const lines=Array.from(sentences.segment(text),s=>s.segment.trim())
+  const candidates=lines.filter(line=>line.length>18&&!/^(?:#\d|winner of|a (?:new york times|sunday times)|praise for|“|")/i.test(line))
+  const lead=candidates.slice(0,3).find(line=>line.length<=175&&line.split(' ').length<=24)||candidates[0]
+  if(!lead)return ''
+  const words=lead.split(' ')
+  if(words.length<=24&&lead.length<=175)return lead
+  const brief=words.slice(0,24).join(' ').slice(0,174)
+  return (brief.length===174?brief.replace(/\s+\S*$/,''):brief).replace(/[,.:;!?–—-]+$/,'')+'…'
+}
+
+export function editionCover(html){
+  const url=html.match(/<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1]
+  const path=url?.match(/\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)$/i)?.[1]
+  return path?'/cover/'+path:undefined
 }
 
 export function publication(html,edition){

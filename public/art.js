@@ -1,16 +1,19 @@
 const ink='#101010', ivory='#fffae9', black='#19191b'
 const sample=[
- ['The Body Keeps the Score','Bessel van der Kolk',0,464],
- ['Yas','Şengül Hablemitoğlu',4,200],
- ['Dschinns','Fatma Aydemir',4,368],
- ['Flights','Olga Tokarczuk',0,416],
- ['AI Superpowers','Kai-Fu Lee',4,255],
- ['Never Split the Difference','Chris Voss',0,274],
- ['Shoe Dog','Phil Knight',5,400],
- ['Just Kids','Patti Smith',0,262],
- ['Bizum Rize','Alper Taş',4,438],
- ['Der Steppenwolf','Hermann Hesse',0,0]]
-export const demo=sample.map(([title,author,rating,pages])=>({title,author,rating,pages,reading:!pages}))
+ ['The Body Keeps the Score','Bessel van der Kolk',0,464,'1594559067i/18693771','Van der Kolk explores how trauma changes the brain and body and what can help people recover.'],
+ ['Yas','Şengül Hablemitoğlu',4,200,'1622403118i/58203936','Hablemitoğlu reflects on grief and the slow work of rebuilding a life after loss.'],
+ ['Dschinns','Fatma Aydemir',4,368,'1634821849i/59425363','A sudden death brings a family together in Istanbul, where each person remembers a different version of their past.'],
+ ['Flights','Olga Tokarczuk',0,416,'1512417961i/36885304','Travelers, anatomists and collectors cross paths in a novel about the urge to keep moving.'],
+ ['AI Superpowers','Kai-Fu Lee',4,255,'1521228712i/38242135','Lee compares the rise of AI in China and the US and asks how it will reshape work.'],
+ ['Never Split the Difference','Chris Voss',0,274,'1680014152i/123857637','A former hostage negotiator shows how listening closely can change the course of difficult conversations.'],
+ ['Shoe Dog','Phil Knight',5,400,'1457284880i/27220736','Phil Knight traces Nike’s unlikely beginnings, from selling running shoes out of his car to building a global brand.'],
+ ['Just Kids','Patti Smith',0,262,'1706691407i/206318521','Patti Smith remembers her friendship with Robert Mapplethorpe as two young artists finding their way in New York.'],
+ ['Bizum Rize','Alper Taş',4,438,'1788981766i/258642353','Taş revisits the people and political history of Rize on Turkey’s Black Sea coast.'],
+ ['Der Steppenwolf','Hermann Hesse',0,0,'1346841170i/69827','Harry Haller, torn between solitude and the desire to belong, encounters a mysterious theater that challenges his sense of self.']
+]
+export const demo=sample.map(([title,author,rating,pages,path,summary])=>({
+  title,author,rating,pages,reading:!pages,cover:'/cover/'+path+'.jpg',summary,id:path.split('/')[1]
+}))
 const fontsReady=Promise.all(['Pen','Hand','Soft','Tall','Moda','Sans','Poster','Narrow','Block','Garamond'].map(f=>document.fonts.load('24px '+f,'öyle Şğİ')))
 const paper=document.createElement('canvas')
 paper.width=paper.height=320
@@ -542,13 +545,18 @@ export function paint(canvas,books,tile=false){
   c.scale(scale,scale)
   let x=pad
   const skew=[-1.8,-1.2,0,1.5,2.4,1.8,1.2,.3,-.8,-1.6]
+  const bounds=[]
   specs.forEach((s,i)=>{
-    c.save();c.translate(x,height-s.h-6+(s.hash%5-2)*1.3)
+    const y=height-s.h-6+(s.hash%5-2)*1.3
+    bounds.push({left:x*scale/canvas.width,top:y*scale/canvas.height,
+      width:s.w*scale/canvas.width,height:s.h*scale/canvas.height,base:s.base})
+    c.save();c.translate(x,y)
     const shift=skew[i%skew.length]
     c.transform(1,0,-shift/s.h,1,shift,0)
     spine(c,books[i],s);c.restore();x+=s.w+.8
   })
   if(!books.some(b=>b.photo))inkTexture(c,scale)
+  return bounds
 }
 export async function tint(b){
   if(!b.cover||Object.hasOwn(jackets,bookSpec(b).key))return

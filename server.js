@@ -3,7 +3,7 @@ import { promisify } from 'node:util'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extractTopics } from './public/picks.js'
-import { readYear, readWant, editionSignals, publication } from './goodreads.js'
+import { readYear, readWant, editionSignals, editionCover, shortDescription, publication } from './goodreads.js'
 
 const types = {html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain'}
 const port = Number(process.env.PORT || 4326)
@@ -31,7 +31,8 @@ async function editionData(slug){
   const html=await publicBook(slug)
   if(!html)return {}
   const {genres,description}=editionSignals(html)
-  const info={...publication(html,slug),topics:extractTopics(genres,description)}
+  const info={...publication(html,slug),topics:extractTopics(genres,description),
+    summary:shortDescription(description),editionCover:editionCover(html)}
   if(editions.size>=600)editions.delete(editions.keys().next().value)
   editions.set(slug,info)
   return info

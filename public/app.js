@@ -1,35 +1,131 @@
 import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
 import {profileId,parseCSV,exclusions,stats,storyBooks} from './books.js'
-import {picks,swapPick} from './picks.js'
+import {picks,swapPick,catalogueSummary} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0
 const small=matchMedia('(max-width:760px)')
 const shelf=$('shelf')
+const detail=$('bookDetail')
+const requests=new WeakMap()
+function requestEdition(book){
+  const slug=book.edition||book.id
+  if(!slug||location.protocol==='file:'||!/^\d{1,15}(?:[.-][\w-]{1,180})?$/.test(slug))return Promise.resolve({})
+  if(!requests.has(book)){
+    const job=fetch('/edition/'+slug,{signal:AbortSignal.timeout(8200)})
+      .then(r=>r.ok?r.json():{}).catch(()=>({}))
+    requests.set(book,job)
+  }
+  return requests.get(book)
+}
+detail.onclick=e=>{
+  if(e.target!==detail)return
+  const r=detail.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)detail.close()
+}
+let detailVersion=0
+async function showBook(book,base){
+  const version=++detailVersion
+  const sampleBook=demo.find(b=>b.id===book.id)
+  $('bookTitle').textContent=book.title
+  $('bookAuthor').textContent=book.author||''
+  const rating=$('bookRating')
+  if(book.rating){
+    const stars=make('span','★'.repeat(book.rating)+'☆'.repeat(5-book.rating))
+    stars.setAttribute('aria-label',book.rating+' out of 5 stars')
+    stars.setAttribute('role','img')
+    rating.replaceChildren(document.createTextNode('your rating '),stars)
+  }else rating.textContent=book.reading?'currently reading':book.edition?'rating unavailable':'unrated'
+
+  const jacket=$('jacket')
+  const fallback=make('div',book.title)
+  fallback.className='coverType'
+  fallback.style.backgroundColor=base
+  fallback.style.color=book.foreground||'#fffdf7'
+  jacket.replaceChildren(fallback)
+  // A closed or replaced dialog must ignore late image and metadata responses.
+  const current=()=>detail.open&&version===detailVersion
+  async function loadCover(){
+    const sampleCover=location.protocol==='file:'?null:sampleBook?.cover
+    const sources=new Set([book.editionCover,sampleCover,book.cover].filter(Boolean))
+    // Look up an alternative edition image only if the existing images fail.
+    for(const src of [...sources,null]){
+      if(!current())return
+      const url=src||(await requestEdition(book)).editionCover
+      if(!current()||!url||(!src&&sources.has(url)))return
+      const img=new Image()
+      img.alt=''
+      img.src=url
+      try{await img.decode()}catch{continue}
+      if(current())jacket.replaceChildren(img)
+      return
+    }
+  }
+  const summary=$('bookSummary')
+  const copy=sampleBook?.summary||catalogueSummary(book)||book.summary
+  summary.textContent=copy||'loading…'
+  detail.showModal()
+  loadCover()
+  if(copy)return
+  const info=await requestEdition(book)
+  if(current()){
+    summary.textContent=info.summary||'no summary available'
+  }
+}
+
+// Buttons follow the same geometry as the painted books, even as a tile resizes.
+function interactiveRow(row,canvas,books,tile=false){
+  const bounds=paint(canvas,books,tile)
+  canvas.setAttribute('aria-hidden','true')
+  const buttons=bounds.map(({left,top,width,height,base},i)=>{
+    const button=make('button','')
+    const book=books[i]
+    button.className='spine'
+    button.setAttribute('aria-label',[book.title,book.author].filter(Boolean).join(' by '))
+    button.setAttribute('aria-haspopup','dialog')
+    for(const [prop,value] of Object.entries({left,top,width,height}))button.style[prop]=value*100+'%'
+    button.onclick=()=>showBook(book,base)
+    return button
+  })
+  row.replaceChildren(canvas,...buttons)
+}
 let pan=null
 shelf.onpointerdown=e=>{
+  pan=null
   if(e.pointerType!=='mouse'||e.button!==0||shelf.scrollWidth<=shelf.clientWidth)return
-  shelf.setPointerCapture(e.pointerId)
-  pan={x:e.clientX,left:shelf.scrollLeft}
+  pan={id:e.pointerId,x:e.clientX,left:shelf.scrollLeft,dragging:false}
 }
-shelf.onpointermove=e=>{if(pan)shelf.scrollLeft=pan.left+pan.x-e.clientX}
-shelf.onlostpointercapture=()=>{pan=null}
+shelf.onpointermove=e=>{
+  if(!pan||pan.id!==e.pointerId)return
+  if(!(e.buttons&1)){pan=null;return}
+  const dx=e.clientX-pan.x
+  if(!pan.dragging){
+    if(Math.abs(dx)<5)return
+    shelf.setPointerCapture(e.pointerId)
+    pan.dragging=true
+    shelf.classList.add('dragging')
+  }
+  shelf.scrollLeft=pan.left-dx
+}
+shelf.onpointerup=shelf.onpointercancel=shelf.onlostpointercapture=()=>{
+  pan=null
+  shelf.classList.remove('dragging')
+}
 function drawShelf(){
   const left=shelf.scrollLeft
+  const active=Array.from(shelf.querySelectorAll('.spine')).indexOf(document.activeElement)
   const strip=document.createElement('div')
   strip.className='strip'
-  // Adjacent tiles keep a single scrolling shelf sharp beyond canvas size limits.
   const {books}=data
   for(let i=0;i<books.length;i+=10){
-    const group=books.slice(i,i+10)
-    const canvas=document.createElement('canvas')
-    canvas.setAttribute('role','img')
-    canvas.setAttribute('aria-label',group.map(b=>b.title+(b.reading?' (currently reading)':'')).join(', '))
-    paint(canvas,group,books.length>10)
-    strip.append(canvas)
+    const row=make('div','')
+    row.className='bookRow'
+    interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10)
+    strip.append(row)
   }
   shelf.replaceChildren(strip)
   shelf.scrollLeft=left
+  if(active>=0)shelf.querySelectorAll('.spine')[active]?.focus({preventScroll:true})
   measureShelf()
 }
 function measureShelf(){
@@ -65,9 +161,7 @@ function draw(){
   }))
 }
 function drawHome(){
-  const group=demo
-  $('sample').setAttribute('aria-label',group.map(b=>b.title).join(', '))
-  paint($('sample'),group)
+  interactiveRow($('illustration'),$('sample'),demo)
 }
 small.onchange=()=>{drawHome();draw()}
 function matches(){
@@ -175,7 +269,7 @@ async function enrich(current){
     while(current===data&&queue.length){
       const b=queue.shift()
       if(!b.edition)continue
-      const info=await request('/edition/'+b.edition,8200)
+      const info=await requestEdition(b)
       if(data!==current)return
       Object.assign(b,info)
       if(++progress%10===0)drawShelf()
