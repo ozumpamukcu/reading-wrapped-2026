@@ -12,3 +12,11 @@
 @font-face{font-family:Soft;font-weight:400;src:url(fonts/fraunces-latin-ext-600.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
 @font-face{font-family:Hand;font-weight:400;src:url(fonts/mali-latin-500.woff2) format('woff2');font-display:swap;}
 @font-face{font-family:Hand;font-weight:400;src:url(fonts/mali-latin-ext-500.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Poster;src:url(fonts/anton-latin-400.woff2) format("woff2");font-display:swap;}
+@font-face{font-family:Poster;src:url(fonts/anton-latin-ext-400.woff2) format("woff2");font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Block;src:url(fonts/barlow-condensed-latin-800.woff2) format("woff2");font-display:swap;}
+@font-face{font-family:Block;src:url(fonts/barlow-condensed-latin-ext-800.woff2) format("woff2");font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Garamond;src:url(fonts/eb-garamond-latin-500.woff2) format("woff2");font-display:swap;}
+@font-face{font-family:Garamond;src:url(fonts/eb-garamond-latin-ext-500.woff2) format("woff2");font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Narrow;src:url(fonts/oswald-latin-500.woff2) format("woff2");font-display:swap;}
+@font-face{font-family:Narrow;src:url(fonts/oswald-latin-ext-500.woff2) format("woff2");font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}

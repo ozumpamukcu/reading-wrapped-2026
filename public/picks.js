@@ -1,18 +1,18 @@
 // A small, inspectable reading list. Each line pairs a title with themes
 // and an editorial introduction. No reading history goes to a model.
 const catalogue = `
-Anything You Want|Derek Sivers|business memoir music technology|A musician builds CD Baby, then questions what growing a company is actually for.
-How Music Got Free|Stephen Witt|music technology history business|An inventor, a record executive and a factory worker change the way music travels.
-Border|Kapka Kassabova|place history travel memoir|A journey along the Bulgarian, Greek and Turkish borders, told through the lives of the people who cross them.
-Let My People Go Surfing|Yvon Chouinard|business memoir nature|The founder of Patagonia wrestles with building a company without losing the freedom that started it.
-The Unwomanly Face of War|Svetlana Alexievich|history memoir place|Soviet women recall the intimate, ordinary details of an extraordinary war.
+Anything You Want|Derek Sivers|business memoir music technology|Sivers tells how selling his own CDs became a business.
+How Music Got Free|Stephen Witt|music technology history business|Three unlikely figures upend the record industry.
+Border|Kapka Kassabova|place history travel memoir|Kassabova follows families across the borders of Bulgaria, Greece and Turkey.
+Let My People Go Surfing|Yvon Chouinard|business memoir nature|A climber turns a small gear workshop into Patagonia.
+The Unwomanly Face of War|Svetlana Alexievich|history memoir place|Soviet women recount their lives on the front lines.
 The Sound of a Wild Snail Eating|Elisabeth Tova Bailey|nature memoir mind|A tiny companion becomes a reason to pay close attention during a long illness.
-The Door|Magda Szabó|literary family mind|A writer and her fiercely independent housekeeper test the limits of loyalty.
-The Eighth Life|Nino Haratischwili|family place history literary|One Georgian family carries a secret across generations of political upheaval.
+The Door|Magda Szabó|literary family mind|A writer tests her housekeeper’s loyalty.
+The Eighth Life|Nino Haratischwili|family place history literary|A Georgian family guards a secret for generations.
 The Return|Hisham Matar|place family memoir history|A son returns to Libya in search of the story of his missing father.
 The Idiot|Elif Batuman|literary love campus|A freshman learns how easily language, desire and email can lead her astray.
 The Museum of Whales You Will Never See|Kendra Greene|travel place art|Iceland’s tiny museums open onto stories about collecting, memory and belonging.
-The Hearing Trumpet|Leonora Carrington|fantasy literary art|A woman in her nineties uncovers a very odd conspiracy at her new home.
+The Hearing Trumpet|Leonora Carrington|fantasy literary art|A ninety-year-old uncovers a conspiracy at her retirement home.
 The Employees|Olga Ravn|scifi literary technology|Aboard a spaceship, small workplace confessions turn into a question about being human.
 A Psalm for the Wild-Built|Becky Chambers|scifi nature comfort|A tea monk meets a robot with one simple question about human needs.
 The Spear Cuts Through Water|Simon Jimenez|fantasy myth love|Two warriors escort a fugitive god on a journey framed by a family story.
@@ -36,17 +36,17 @@ The Last House on Needless Street|Catriona Ward|horror mystery mind|Conflicting 
 Our Wives Under the Sea|Julia Armfield|horror love grief|A deep-sea mission ends, but the woman who comes home is changing.
 Annihilation|Jeff VanderMeer|scifi horror nature|A biologist documents a landscape where the usual rules have stopped working.
 The Mountain in the Sea|Ray Nayler|scifi nature technology|An octopus discovery forces a reconsideration of language and intelligence.
-The Making of the Atomic Bomb|Richard Rhodes|science history technology|The people behind a discovery and the institution that turned it into a weapon.
-The Dream Machine|M. Mitchell Waldrop|technology history science|The people who imagined personal computing when computers still filled rooms.
-The Soul of a New Machine|Tracy Kidder|technology business|A close look at an engineering team racing to build a new computer.
-Small Giants|Bo Burlingham|business psychology|Portraits of companies whose owners chose craft and independence over sheer scale.
-The Art of Gathering|Priya Parker|psychology business comfort|A practical look at what makes a group of strangers feel connected.
-The Scout Mindset|Julia Galef|mind psychology science|A guide to noticing when you are defending a belief instead of testing it.
+The Making of the Atomic Bomb|Richard Rhodes|science history technology|Physicists race to turn a discovery into a weapon.
+The Dream Machine|M. Mitchell Waldrop|technology history science|Early computer scientists imagine a machine for every desk.
+The Soul of a New Machine|Tracy Kidder|technology business|Engineers race to build a new computer.
+Small Giants|Bo Burlingham|business psychology|Fourteen companies choose independence over growth.
+The Art of Gathering|Priya Parker|psychology business comfort|Parker shows how to bring strangers together.
+The Scout Mindset|Julia Galef|mind psychology science|Galef shows how to spot flaws in your own reasoning.
 The Man Who Mistook His Wife for a Hat|Oliver Sacks|mind science memoir|Clinical encounters become portraits of identity, perception and adaptation.
 The Year of Magical Thinking|Joan Didion|grief memoir literary|A writer watches her mind invent new rules after a sudden loss.
 H Is for Hawk|Helen Macdonald|grief memoir nature|Training a goshawk becomes a way to live alongside grief.
 The Lonely City|Olivia Laing|art memoir place|A solitary spell in New York leads to the private lives of its artists.
-Ways of Hearing|Damon Krukowski|music technology art|A musician explores the small changes in listening brought by digital sound.
+Ways of Hearing|Damon Krukowski|music technology art|Krukowski explores how digital sound changed listening.
 A Visit from the Goon Squad|Jennifer Egan|music family literary|Interlocking stories track the lives of musicians and their friends across decades.
 The Art of Memoir|Mary Karr|art memoir|A writer reveals the decisions behind a persuasive personal story.
 The Rings of Saturn|W. G. Sebald|travel history literary|A walk along the English coast opens into a wandering history of the world.
@@ -89,7 +89,6 @@ const themes={
 }
 const names={scifi:'science fiction',place:'place and belonging',business:'building a business',mind:'the mind',literary:'literary fiction',family:'family stories',campus:'campus life',classic:'classics',myth:'mythology',graphic:'graphic storytelling',comfort:'comfort reads',memoir:'memoirs',love:'love stories'}
 export const normalize=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-export const genres=Object.keys(themes).map(k=>[k,names[k]||k])
 function tagsFor(book){
   const text=normalize([book.title,book.author,book.shelves].join(' '))+' '
   const known=catalogue.find(b=>normalize(b.title)===normalize(book.title))
@@ -97,7 +96,7 @@ function tagsFor(book){
   return Object.keys(themes).filter(k=>themes[k].split('|').some(t=>text.includes(normalize(t)+(t.endsWith(' ')?' ':''))))
 }
 const aliases={'the door':['az ajto','kapi'],'the idiot':['budala'],'the return':['donus'],'border':['sinir'],'the eighth life':['das achte leben'],'the remains of the day':['gunden kalanlar'],'the penelopiad':['penelopeia'],'the employees':['ansatte'],'the year of magical thinking':['sihirli dusunme yili'],'how music got free':['muzik nasil bedava oldu']}
-export function picks(books,favorite,blocked='',mood=''){
+export function picks(books,favorite,blocked=''){
   const seen=' '+normalize(blocked+' '+books.map(b=>b.title).join(' '))+' '
   const scores={}, anchors={}
   for(const book of books){
@@ -107,7 +106,6 @@ export function picks(books,favorite,blocked='',mood=''){
       if(weight>(anchors[t]?.weight||0)) anchors[t]={title:book.title,weight}
     }
   }
-  if(mood)scores[mood]=(scores[mood]||0)+20
   const favoriteTags=tagsFor(books.find(b=>b.title===favorite)||{})
   const options=[]
   for(const book of catalogue){
@@ -120,8 +118,22 @@ export function picks(books,favorite,blocked='',mood=''){
     if(score<=0)continue
     const topic=shared[0]
     const anchor=anchors[topic]?.title
-    const other=shared.map(t=>anchors[t]?.title).find(title=>title && title!==anchor)
-    const why=other && anchor && topic!==mood ? 'A link between '+anchor.split(':')[0]+' and '+other.split(':')[0]+'.' : anchor&&topic!==mood ? 'From '+anchor.split(':')[0]+' to another take on '+(names[topic]||topic)+'.' : 'For your interest in '+(names[topic]||topic)+'.'
+    const title=anchor.split(':')[0].split(' (')[0]
+    const topicName=names[topic]||topic
+    let why='Like '+title+', it explores '+topicName+'.'
+    if(key==='anything you want' && favoriteTags.includes('business') && shared.includes('music'))
+      why='Think '+favorite.split(':')[0]+', set in the music industry.'
+    else if(key==='let my people go surfing' && shared.includes('business'))
+      why='It gives you another founder’s perspective after '+anchors.business.title.split(':')[0]+'.'
+    else if(key==='the unwomanly face of war' && shared.includes('place'))
+      why='Like '+title+', it tells history through local voices.'
+    else if(topic==='memoir') why='You get the same personal perspective as in '+title+'.'
+    else if(topic==='classic') why='It shares the period detail of '+title+'.'
+    else if(topic==='love') why='It revisits the tangled relationships of '+title+'.'
+    else if(topic==='literary') why='Its character studies echo '+title+'.'
+    else if(topic==='fantasy') why='It builds a world as rich as the one in '+title+'.'
+    else if(topic==='music') why='It takes you behind the music, like '+title+'.'
+    else if(topic==='business') why='It shares the focus on business decisions in '+title+'.'
     options.push({...book,score,why,topic})
   }
   const selected=[]
@@ -131,4 +143,15 @@ export function picks(books,favorite,blocked='',mood=''){
     selected.push(options.shift())
   }
   return selected
+}
+
+// Reserve every visible title before looking up one replacement. Skipping
+// a book never changes the order or contents of the other slots.
+export function swapPick(current,index,books,favorite,blocked,skipped){
+  const exclude=[blocked,...skipped,...current.map(b=>b.title)].join('\n')
+  const replacement=picks(books,favorite,exclude)[0]
+  if(!replacement)return false
+  skipped.push(current[index].title)
+  current[index]=replacement
+  return true
 }

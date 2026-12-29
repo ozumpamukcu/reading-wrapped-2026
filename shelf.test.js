@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readYear} from './goodreads.js'
 import {profileId,parseCSV,stats,exclusions} from './public/books.js'
-import {picks} from './public/picks.js'
+import {picks,swapPick} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
   for(const u of ['https://www.goodreads.com/user/show/123?ref=nav_profile_l','goodreads.com/user/show/123-name','https://goodreads.com/user/year_in_books/2026/123','https://m.goodreads.com/review/list/123?shelf=read']) assert.equal(profileId(u),'123')
@@ -44,9 +44,29 @@ test('recommendations respond to taste, exclude titles in all shelves, and repla
  assert.ok(next.every(b=>b.title!=='Anything You Want'))
  const again=picks(books,'Shoe Dog',exclusions(csv)+'\n'+next[0].title)
  assert.ok(again.every(b=>b.title!==next[0].title))
- assert.ok(picks(books,'Shoe Dog','','fantasy')[0].tags.includes('fantasy'))
+ assert.ok(initial.every(b=>b.why.endsWith('.') && b.copy.endsWith('.')))
 })
 test('does not invent a taste when theme data is missing',()=>{
  assert.equal(picks([{title:'xyz'}],'').length,0)
- assert.ok(picks([{title:'xyz'}],'','','music').length>0)
+ assert.ok(picks([{title:'xyz',shelves:'music'}],'').length>0)
+})
+test('skipping replaces just the chosen slot, including on repeated clicks',()=>{
+ const books=[{title:'Normal People',rating:5},{title:'The Bell Jar',rating:4},{title:'Circe',rating:5}]
+ const blocked='The Blue Castle'
+ const current=picks(books,'Normal People',blocked),skipped=[]
+ assert.equal(current.length,3)
+ for(const i of [0,1,2,2,0,1]){
+   const previous=current.slice()
+   assert.ok(swapPick(current,i,books,'Normal People',blocked,skipped))
+   previous.forEach((book,j)=>j===i?assert.notEqual(book.title,current[j].title):assert.equal(book,current[j]))
+   assert.equal(new Set(current.map(b=>b.title)).size,3)
+   assert.ok(current.every(b=>b.title!==blocked&&!skipped.includes(b.title)))
+ }
+})
+test('exhausting a topic keeps the current cards intact',()=>{
+ const books=[{title:'abc',shelves:'graphic',rating:5}]
+ const current=picks(books,''),before=current.slice()
+ assert.ok(current.length>0)
+ assert.equal(swapPick(current,0,books,'','',[]),false)
+ assert.deepEqual(current,before)
 })

@@ -1,6 +1,6 @@
 import {paint,demo,ready,tint,story,statEntries} from './art.js'
 import {profileId,parseCSV,exclusions,stats} from './books.js'
-import {picks,genres} from './picks.js'
+import {picks,swapPick} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0, page=0, shots=1
@@ -8,45 +8,71 @@ const small=matchMedia('(max-width:760px)')
 function draw(){
   if(!data)return
   const {books}=data
-  const n=Math.ceil(books.length/(small.matches?7:15)),size=Math.ceil(books.length/n)
+  const n=Math.ceil(books.length/(small.matches?9:15)),size=Math.ceil(books.length/n)
   $('shelf').replaceChildren()
   for(let i=0;i<n;i++){
     const group=books.slice(i*size,(i+1)*size), canvas=document.createElement('canvas')
-    if(group.length<7)canvas.style.maxWidth=(group.length*83+200)+'px'
+    canvas.style.maxWidth=Math.min(940,group.length*65+50)+'px'
     canvas.setAttribute('role','img')
     canvas.setAttribute('aria-label',group.map(b=>b.title).join(', '))
-    paint(canvas,group,true)
+    paint(canvas,group)
     $('shelf').append(canvas)
   }
-  $('owner').textContent=data.demo?'A sample year in books':data.name?data.name+'’s year in books':'My year in books'
+  $('owner').hidden=!!data.demo
+  $('owner').textContent=data.demo?'':data.name?data.name+'’s year in books':'My year in books'
   $('totals').replaceChildren(...statEntries(totals).map(([title,value])=>{
     const box=make('div',title)
     box.append(make('strong',value));return box
   }))
 }
-function drawHome(){paint($('sample'),small.matches?demo.slice(0,8):demo,small.matches)}
+function drawHome(){
+  const group=small.matches?demo.slice(0,8):demo
+  $('sample').setAttribute('aria-label',group.map(b=>b.title).join(', '))
+  paint($('sample'),group)
+}
 small.onchange=()=>{drawHome();draw()}
 function matches(){
   const blocked=[data.blocked||'',...skipped].join('\n')
   const books=[...data.books,...(data.history||[])]
-  $('matchnote').textContent=data.demo?'Sample picks based on this illustrated shelf.':
+  $('matchnote').textContent=data.demo?'':
     data.checked==='CSV'?'Books from your library CSV are filtered out.':
     data.checked==='paste'?'Your 2026 books and pasted titles are filtered out.':
-    data.checked||'Your 2026 books are filtered out. Want to Read hasn’t been checked.'
-  const next=picks(books,totals.favorite,blocked,$('mood').value)
+    data.checked||'Only books from 2026 have been excluded.'
+  const next=picks(books,totals.favorite,blocked)
+  const initialBest=next[0]?.title
   $('matches').replaceChildren()
-  next.forEach((b,i)=>{
+  $('matchnote').hidden=!$('matchnote').textContent && !!next.length
+  $('filter').hidden=!!data.demo
+  function cardAt(i){
+    const b=next[i]
     const card=make('article','')
-    const a=make('a',b.title+' ↗')
+    const a=make('a',b.title)
     a.target='_blank';a.rel='noreferrer'
     a.href='https://www.goodreads.com/search?q='+encodeURIComponent(b.title+' '+b.author)
-    const skip=make('button','I know this one ↻')
-    skip.className='skip';skip.onclick=()=>{skipped.push(b.title);matches()}
-    card.append(make('small',['Best match','Another pick','One more'][i]),a,make('span',b.author),make('p',b.why+' '+b.copy),skip)
-    $('matches').append(card)
-  })
+    const skip=make('button','I know this one')
+    skip.className='skip'
+    skip.onclick=()=>{
+      if(!swapPick(next,i,books,totals.favorite,data.blocked,skipped)){
+        skip.textContent='No more matches'
+        skip.disabled=true
+        return
+      }
+      const updated=cardAt(i)
+      card.replaceWith(updated)
+      updated.querySelector('.skip').focus({preventScroll:true})
+    }
+    const head=make('div',''), body=make('div','')
+    if(i===0 && b.title===initialBest)head.append(make('small','Best match'))
+    head.append(a,make('span',b.author))
+    const reason=make('p',b.why)
+    reason.className='reason'
+    body.append(make('p',b.copy),reason,skip)
+    card.append(head,body)
+    return card
+  }
+  next.forEach((_,i)=>$('matches').append(cardAt(i)))
   if(!next.length){
-    $('matchnote').textContent+=' Choose a theme above to find more matches.'
+    $('matchnote').textContent+=' No more matches for this shelf.'
     if(skipped.length){
       const reset=make('button','Reset skipped books')
       reset.onclick=()=>{skipped=[];matches()};$('matches').append(reset)
@@ -59,12 +85,12 @@ function options(key,items,selected){
   $(key).value=selected
 }
 function buttonText(){
-  $('download').textContent=shots>1?'Save Story '+(page+1)+' of '+shots+' ↓':'Save Instagram Story ↓'
+  $('download').textContent=shots>1?'Save Story '+(page+1)+' of '+shots:'Save Instagram Story'
 }
 function show(result){
   revision++
   data=result;totals=stats(data);skipped=[];page=0
-  $('paste').value='';$('mood').value=''
+  $('paste').value=''
   $('want').href='https://www.goodreads.com/review/list/'+(data.id||'')+'?shelf=to-read'
   $('error').hidden=true;$('welcome').hidden=true;$('results').hidden=false
   $('name').value=data.name
@@ -74,7 +100,8 @@ function show(result){
   $('list').replaceChildren(...data.books.map(b=>make('p',b.title+' — '+b.author)))
   $('booklist').open=false
   shots=Math.ceil(data.books.length/36);buttonText()
-  $('details').textContent='Illustrated spines · Favorites are suggestions you can edit.'+(totals.partial?' Missing page counts are excluded.':'')
+  $('details').textContent='Missing page counts are excluded.'
+  $('details').hidden=!totals.partial
   draw();matches();window.scrollTo(0,0)
   const current=data
   let index=0
@@ -111,9 +138,9 @@ $('lookup').onsubmit=async e=>{
     if(job===revision)fail('We couldn’t read your public 2026 Year in Books. Check the link or use a library CSV.')
   }finally{$('submit').disabled=false;$('submit').firstChild.textContent='Unwrap my shelf'}
 }
-$('logo').onclick=document.querySelector('.back').onclick=home
+document.querySelector('.back').onclick=home
 $('demo').onclick=()=>show({books:demo.map(b=>({...b})),name:'',demo:true})
-$('help').onclick=$('find').onclick=()=>$('guide').showModal()
+$('help').onclick=()=>$('guide').showModal()
 $('edit').onclick=()=>$('editor').showModal()
 $('filter').onclick=()=>$('exclusion').showModal()
 for(const el of document.querySelectorAll('.close,.closeDone'))el.onclick=()=>el.closest('dialog').close()
@@ -140,8 +167,6 @@ $('csv').onchange=async e=>{
     else {home();fail(err.message)}
   }
 }
-for(const [id,title] of genres)$('mood').append(new Option(title,id))
-$('mood').onchange=matches
 $('name').oninput=()=>{data.name=$('name').value.trim();draw()}
 for(const field of ['favorite','author'])$(field).onchange=()=>{totals[field]=$(field).value;draw();matches()}
 $('photo').onclick=()=>$('pic').click()
@@ -166,7 +191,7 @@ $('download').onclick=async()=>{
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href)
   $('storyImage').src=a.href=URL.createObjectURL(blob)
-  a.textContent=shots===1?'Save PNG ↓':'Save '+(page+1)+' of '+shots+' ↓'
+  a.textContent=shots===1?'Save PNG':'Save '+(page+1)+' of '+shots
   $('next').hidden=shots===1
   if(!$('preview').open)$('preview').showModal()
 }
