@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Wrapped 2026</title>
+<link rel="icon" href="book.svg">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><button id="logo" aria-label="Home"><img src="book.svg" width="56" height="48" alt=""></button>
+<button id="help">How it works <span>?</span></button></header>
+<main>
+<section id="welcome">
+<h1><img src="title.svg" alt="Reading Wrapped 2026"></h1>
+<p class="intro">Your year in books, on one little shelf.</p>
+<div id="illustration">
+<canvas width="2200" height="780" id="sample" aria-label="A pastel row of illustrated book spines"></canvas>
+</div>
+<form id="lookup">
+<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="Paste your Goodreads profile link" autocomplete="url" inputmode="url" required>
+<button class="cta" id="submit"><span>Unwrap my shelf</span> <svg viewBox="0 0 40 22" width="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13Q16 9 37 11M27 2L37 11L27 20"/></svg></button></div>
+<p id="error" role="alert" hidden></p>
+</form>
+<div class="alts"><button id="demo">Try a sample shelf</button><b>✦</b><button id="find">Where’s my link?</button></div>
+</section>
+<section id="results" hidden>
+<button class="back">← Start over</button>
+<h1><img src="title.svg" alt="Reading Wrapped 2026"></h1>
+<p class="intro" id="owner"></p>
+<div id="shelf"></div>
+<div id="totals"></div>
+<div class="controls"><button id="download" class="cta">Save Instagram Story ↓</button><button id="edit">Edit my shelf</button></div>
+<p class="note" id="details"></p>
+<section class="recommend">
+<h2>Your 2027 reading list</h2>
+<p id="matchnote"></p><button id="filter">Exclude my Want to Read shelf</button>
+<div id="matches"></div>
+</section>
+</section>
+</main>
+<dialog id="guide">
+<button class="close" aria-label="Close">×</button><img src="book.svg" width="54" alt="">
+<h2>How it works</h2>
+<p>Open <a href="https://www.goodreads.com/user/show" target="_blank" rel="noreferrer">Goodreads</a>, tap your profile photo and choose <strong>Profile</strong>. Copy the address or use Share → Copy link.</p>
+<p>Paste that link here. We look for your public 2026 Year in Books, draw your shelf, and suggest three books for next year. Your private shelves stay private.</p>
+<p>Save your shelf as a 1080 × 1920 PNG for Stories. You can change your favorites and add spine photos before saving.</p>
+<button class="upload">Use a Goodreads CSV instead</button>
+</dialog>
+<dialog id="editor"><button class="close" aria-label="Close">×</button><h2>Edit my shelf</h2>
+<label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>
+<label>Favorite book<select id="favorite"></select></label>
+<label>Favorite author<select id="author"></select></label>
+<label>Book spine<select id="chosen"></select></label>
+<div class="row"><button id="photo">Add spine photo</button><button id="reset">Use illustration</button></div>
+<p class="note" id="photoNote">Choose a tightly cropped, upright spine photo. It stays in this tab.</p>
+<button class="cta closeDone">Done</button>
+</dialog>
+<dialog id="exclusion"><button class="close" aria-label="Close">×</button>
+<h2>Skip the books you know</h2>
+<p>Open <a id="want" href="https://www.goodreads.com/review/list?shelf=to-read" target="_blank" rel="noreferrer">Want to Read ↗</a>. Select all, copy the page and paste it here. Include each page if there’s more than one.</p>
+<textarea id="paste" placeholder="Paste the page or a list of titles…" aria-label="Books to exclude"></textarea>
+<p class="note">Only the text you paste is checked. It stays in this tab.</p>
+<button class="cta" id="apply">Update my picks</button> <button class="upload">Use library CSV</button>
+</dialog>
+<input type="file" id="csv" accept=".csv,text/csv" hidden><input type="file" id="pic" accept="image/png,image/jpeg,image/webp" hidden>
+<script type="module" src="app.js"></script>
+</body></html>

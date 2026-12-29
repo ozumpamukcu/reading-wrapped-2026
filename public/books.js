@@ -1,0 +1,47 @@
+export function profileId(input) {
+  try {
+    const url = new URL(input.trim().replace(/^(?:www\.)?goodreads\.com\//i, 'https://www.goodreads.com/'))
+    if (!/^(?:www\.|m\.)?goodreads\.com$/i.test(url.hostname) || !/^https?:$/.test(url.protocol)) return
+    return url.pathname.match(/^\/(?:user\/show|review\/list|user\/year_in_books\/2026)\/(\d{1,15})(?:[.-][^/]*)?\/?$/)?.[1]
+  } catch {}
+}
+
+export function parseCSV(source) {
+  const rows = []
+  let quoted = false, cell = '', row = []
+  for (let i=0; i<=source.length; i++) {
+    const ch = source[i]
+    if (ch === '"') {
+      if (quoted && source[i+1] === '"') {cell += '"'; i++}
+      else quoted = !quoted
+    } else if (!quoted && (ch === ',' || ch === '\n' || ch === undefined)) {
+      row.push(cell.trim())
+      cell = ''
+      if (ch !== ',') {rows.push(row); row = []}
+    } else if (ch !== '\r') cell += ch
+  }
+  const headers = rows.shift() || []
+  if (quoted || !['Title','Author','Date Read'].every(k=>headers.includes(k))) throw Error('Choose a Goodreads library CSV with Title, Author and Date Read columns.')
+  const books = []
+  for (const r of rows) {
+    const get = key => r[headers.indexOf(key)] || ''
+    if (!get('Title') || !/^2026(?:[/-]|$)/.test(get('Date Read')) || (get('Exclusive Shelf') && get('Exclusive Shelf') !== 'read')) continue
+    const rating = +get('My Rating')
+    books.push({title:get('Title'), author:get('Author'), rating:rating>0 && rating<=5 ? rating : 0,
+      pages:parseInt(get('Number of Pages').replaceAll(',','')) || 0, id:get('Book Id'), date:get('Date Read')})
+  }
+  if (!books.length) throw Error('No books marked read with a 2026 finish date. Check Date Read in Goodreads.')
+  return {books:books.reverse(), name:''}
+}
+
+export function stats({books,pages,average}) {
+  const rated = books.filter(b=>b.rating)
+  const best = rated.slice().sort((a,b)=>b.rating-a.rating)[0]
+  const counts = new Map()
+  for (const {author} of books) if(author) counts.set(author,(counts.get(author)||0)+1)
+  const top = [...counts].sort((a,b)=>b[1]-a[1])
+  const author = top[0]?.[1] > (top[1]?.[1]||0) ? top[0][0] : best?.author
+  return {count:books.length, pages:pages??(books.reduce((n,b)=>n+(b.pages||0),0)||null),
+    partial: pages==null && books.some(b=>!b.pages), average:average??(rated.length ? rated.reduce((n,b)=>n+b.rating,0)/rated.length : null),
+    favorite:best?.title||'', author:author||''}
+}

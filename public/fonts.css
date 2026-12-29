@@ -1,0 +1,14 @@
+@font-face{font-family:Tall;font-weight:400;src:url(fonts/amatic-sc-latin-700.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Tall;font-weight:400;src:url(fonts/amatic-sc-latin-ext-700.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Moda;font-weight:400;src:url(fonts/bodoni-moda-latin-700.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Moda;font-weight:400;src:url(fonts/bodoni-moda-latin-ext-700.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Pen;font-weight:400;src:url(fonts/caveat-latin-700.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Pen;font-weight:400;src:url(fonts/caveat-latin-ext-700.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Sans;font-weight:400;src:url(fonts/dm-sans-latin-400.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Sans;font-weight:500;src:url(fonts/dm-sans-latin-500.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Sans;font-weight:400;src:url(fonts/dm-sans-latin-ext-400.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Sans;font-weight:500;src:url(fonts/dm-sans-latin-ext-500.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Soft;font-weight:400;src:url(fonts/fraunces-latin-600.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Soft;font-weight:400;src:url(fonts/fraunces-latin-ext-600.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:Hand;font-weight:400;src:url(fonts/mali-latin-500.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:Hand;font-weight:400;src:url(fonts/mali-latin-ext-500.woff2) format('woff2');font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
