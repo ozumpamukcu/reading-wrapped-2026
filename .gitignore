@@ -11,3 +11,4 @@ private/
 !public/index.html
 *.png
 *.xml
+dist/

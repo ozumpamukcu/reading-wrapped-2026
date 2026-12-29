@@ -146,3 +146,23 @@ test('extract only local cover paths and match editorial blurbs by both title an
  assert.ok(catalogueSummary({title:'Anything You Want',author:'Derek Sivers'}))
  assert.equal(catalogueSummary({title:'Anything You Want',author:'Another Author'}),undefined)
 })
+
+test('reader IDs stay out of request URLs and private responses are uncached',async t=>{
+ const {serve}=await import('./api.js')
+ const asset=()=>null
+ const base='https://example.org'
+ const upstream=t.mock.method(globalThis,'fetch',async url=>{
+   assert.equal(url,'https://www.goodreads.com/user/year_in_books/2026/123')
+   return new Response(year)
+ })
+ const call=(path,body)=>serve(new Request(base+path,body?{method:'POST',body}:{}),asset)
+ assert.equal((await call('/year/123')).status,404)
+ assert.equal((await call('/year')).status,405)
+ assert.equal((await call('/year','123/profile')).status,400)
+ assert.equal((await call('/want','1'.repeat(16))).status,400)
+ assert.equal(upstream.mock.callCount(),0)
+ const result=await call('/year','123')
+ assert.equal(result.headers.get('cache-control'),'no-store')
+ assert.deepEqual(await result.json(),JSON.parse(JSON.stringify(readYear(year))))
+ assert.equal(upstream.mock.callCount(),1)
+})

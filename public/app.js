@@ -251,13 +251,13 @@ function show(result){
   if(current.books.some(b=>b.cover))Promise.all(Array.from({length:5},worker)).then(()=>{if(current===data)drawShelf()})
 }
 async function enrich(current){
-  const request=async(path,timeout)=>{
+  const loadWant=async()=>{
     try{
-      const r=await fetch(path,{signal:AbortSignal.timeout(timeout)})
+      const r=await fetch('/want',{method:'POST',body:current.id,signal:AbortSignal.timeout(10500)})
       return r.ok?await r.json():{}
     }catch{return {}}
   }
-  const want=request('/want/'+current.id,10500).then(({titles})=>{
+  const want=loadWant().then(({titles})=>{
     if(Array.isArray(titles)){
       current.blocked=[current.blocked||'',...titles].join('\n')
       current.checked='public'
@@ -303,7 +303,7 @@ $('lookup').onsubmit=async e=>{
   const job=++revision
   $('submit').disabled=true;$('submit').firstChild.textContent='reading…'
   try{
-    const response=await fetch('/year/'+id,{signal:AbortSignal.timeout(14500)})
+    const response=await fetch('/year',{method:'POST',body:id,signal:AbortSignal.timeout(14500)})
     if(!response.ok)throw Error()
     const result=await response.json()
     if(job===revision)show({...result,id})

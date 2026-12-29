@@ -1,0 +1,17 @@
+// Package only the release assets and shared request handler, without Node dependencies.
+import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises'
+const files=['index.html','app.js','art.js','books.js','picks.js','style.css','fonts.css','favicon.svg','title.svg']
+for(const file of await readdir('public/fonts')){
+  if(/\.(woff2|txt)$/.test(file))files.push('fonts/'+file)
+}
+const assets={}
+for(const file of files)assets[file]=(await readFile('public/'+file)).toString('base64')
+const source=[]
+for(const file of ['goodreads.js','public/picks.js','api.js']){
+  source.push((await readFile(file,'utf8')).replace(/^import .*$/gm,'').replace(/^export /gm,''))
+}
+source.push('const assets='+JSON.stringify(assets))
+source.push('function asset(file){if(Object.hasOwn(assets,file))return Uint8Array.from(atob(assets[file]),x=>x.charCodeAt(0))}')
+source.push('export default {fetch(request){return serve(request,asset)}}')
+await mkdir('dist/server',{recursive:true})
+await writeFile('dist/server/index.js',source.join('\n'))
