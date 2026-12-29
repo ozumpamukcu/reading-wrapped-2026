@@ -167,3 +167,45 @@ body,button,input,input::placeholder,textarea,textarea::placeholder,select,optio
 #library{display:block;margin:18px auto 0;color:var(--rose);font-size:15px;text-decoration:underline}
 #guide{padding:25px 30px}
 #guide p{margin:10px 0}
+
+.alts{flex-wrap:wrap;gap:8px 28px;font-size:14px}
+.alts button{min-height:34px}
+#manual,#manageBooks,#addBook{color:var(--rose)}
+#manual:hover,#manageBooks:hover,#addBook:hover{text-decoration:underline}
+#manualShelf{width:min(94vw,490px);max-height:92svh;padding:28px 32px;overscroll-behavior:contain}
+#manualHeading{font-size:clamp(29px,7vw,36px);margin:0 0 21px}
+#manualShelf .close{right:8px;top:6px;width:38px;height:38px}
+#entry label,#entry fieldset{font-weight:500;margin:0 0 13px}
+#entry input{padding:10px 12px;min-width:0;font-weight:400}
+#entry span{font-weight:400;color:#646464}
+.entryExtras,.entryActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.entryExtras>label{width:36%;min-width:120px}
+#entry fieldset{min-width:0;border:0;padding:0;text-align:left;font-size:14px}
+#entry legend{padding:0}
+#stars{display:flex;align-items:center;min-height:43px;margin-top:5px}
+#stars button{font:28px/1 Arial,sans-serif;width:32px;height:40px;color:#69635f}
+#stars .filled{color:var(--rose)}
+#stars button:hover{color:#b12451}
+.entryActions{margin:9px auto 0;font-size:15px}
+.entryActions .cta{padding:12px 20px;font-size:16px;margin:0}
+#entryError{color:var(--rose);font-size:14px;margin:0 0 12px}
+#entryCount{text-align:left;font-size:14px;color:#555}
+#entryCount:not(:empty){margin-top:22px}
+#entryList{padding:0;margin:5px 0 0;max-height:24svh;overflow-y:auto;overscroll-behavior:contain;text-align:left}
+#entryList li{display:flex;align-items:center;gap:12px;border-top:1px solid #dedad2;padding:9px 0}
+#entryList li div{flex:1;min-width:0;overflow-wrap:anywhere;font:21px/1.1 Garamond,serif}
+#entryList li span{display:block;font:14px/1.4 Sans,sans-serif;color:#555;margin-top:3px}
+#entryList button{font-size:14px;min-height:36px}
+#entryList button:last-child{color:var(--rose)}
+@media(max-width:490px){
+ .alts{gap:3px 16px;margin-top:16px}
+ #manualShelf{padding:30px 18px 18px}
+ #stars button{width:clamp(24px,7.6vw,32px);font-size:24px}
+ .entryActions .cta{font-size:15px;padding:12px 15px}
+ .entryActions{font-size:14px}
+}
+@media(max-width:360px){
+ .entryExtras,.entryActions{flex-wrap:wrap}
+ .entryExtras>label,.entryActions button{width:100%}
+ .entryExtras{gap:0}
+}

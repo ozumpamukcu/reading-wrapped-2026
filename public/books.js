@@ -1,3 +1,10 @@
+export function annualKey(input){
+  try{
+    const url=new URL(input.trim())
+    if(!/^https?:$/.test(url.protocol)||! /^(?:www\.|m\.)?goodreads\.com$/i.test(url.hostname))return
+    return url.pathname.match(/^\/readingchallenges\/gr\/annual\/2026\/([a-zA-Z0-9_-]{12,160})\/?$/)?.[1]
+  }catch{}
+}
 export function profileId(input) {
   try {
     const url = new URL(input.trim().replace(/^(?:www\.)?goodreads\.com\//i, 'https://www.goodreads.com/'))
@@ -69,7 +76,7 @@ export function includeLibrary(data,source){
   data.blocked=[data.blocked,blocked].filter(Boolean).join('\n')
   data.checked='CSV'
 }
-export function stats({books,pages,average}) {
+export function stats({books,pages,average,reportedCount}) {
   books=books.filter(b=>!b.reading)
   const rated = books.filter(b=>b.rating)
   const best = rated.filter(b=>b.rating>=4).sort((a,b)=>b.rating-a.rating)[0]
@@ -77,7 +84,7 @@ export function stats({books,pages,average}) {
   for (const {author} of books) if(author) counts.set(author,(counts.get(author)||0)+1)
   const top = [...counts].sort((a,b)=>b[1]-a[1])
   const author = top[0]?.[1] > (top[1]?.[1]||0) ? top[0][0] : best?.author
-  return {count:books.length, pages:pages??(books.reduce((n,b)=>n+(b.pages||0),0)||null),
+  return {count:reportedCount??books.length, pages:pages??(books.reduce((n,b)=>n+(b.pages||0),0)||null),
     partial: pages==null && books.some(b=>!b.pages), average:average??(rated.length ? rated.reduce((n,b)=>n+b.rating,0)/rated.length : null),
     favorite:best?.title||'', author:author||''}
 }
@@ -113,4 +120,20 @@ export function copiedYear(html){
   if(!books.length||counts[1]!==books.length)return
   return {books,name:text('.headerName'),pages:counts[0]||null,
     average:parseFloat(text('.yyibAverageRatingData__pageCount'))||null}
+}
+
+// Manual entries are kept in memory. An omitted score or page count is unknown.
+export function manualBook({title,author,rating=0,pages=0},books,editing=-1){
+  const clean=value=>value.trim().replace(/\s+/g,' ')
+  title=clean(title)
+  author=clean(author)
+  if(!title||!author)throw Error('enter both the title and author.')
+  if(!Number.isInteger(rating)||rating<0||rating>5)throw Error('choose a rating from 1 to 5.')
+  if(!Number.isInteger(pages)||pages<0||pages>99999)throw Error('check the page count.')
+  const same=(a,b)=>clean(a).normalize().toLowerCase()===b.normalize().toLowerCase()
+  if(books.some((b,i)=>i!==editing&&same(b.title,title)&&same(b.author,author)))
+    throw Error('this book is already on your shelf. you can edit it below.')
+  const original=books[editing]
+  const keep=original&&same(original.title,title)&&same(original.author,author)
+  return {...(keep?original:{}),title,author,rating,pages}
 }

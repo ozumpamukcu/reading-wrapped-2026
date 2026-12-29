@@ -1,5 +1,6 @@
 import {paint,demo,ready,tint,coverImage,story,statEntries,headline,ownerLine} from './art.js'
-import {profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
+import {catalogue} from './catalogue.js'
+import {annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
 import {picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
@@ -195,7 +196,7 @@ small.onchange=()=>{drawHome();draw()}
 function matches(){
   const blocked=[data.blocked||'',...skipped].join('\n')
   const books=[...data.books,...(data.history||[])]
-  $('library').hidden=!!data.demo||data.checked==='CSV'
+  $('library').hidden=!!data.manual||!!data.demo||data.checked==='CSV'
   document.querySelector('.recommend').hidden=false
   if(data.loading){
     $('matches').replaceChildren()
@@ -209,7 +210,7 @@ function matches(){
   const initialBest=next[0]?.title
   $('matches').replaceChildren()
   document.querySelector('.recommend').hidden=!next.length && !skipped.length
-  $('filter').hidden=!!data.demo || data.checked==='public' || data.checked==='personal' || data.checked==='CSV'
+  $('filter').hidden=!!data.manual||!!data.demo || data.checked==='public' || data.checked==='personal' || data.checked==='CSV'
   function cardAt(i){
     const b=next[i]
     const card=make('article','')
@@ -252,13 +253,23 @@ function options(key,items,selected){
   $(key).replaceChildren(new Option('Choose…',''),...list.map(s=>new Option(s,s)))
   $(key).value=selected
 }
+function resetDraft(){
+  draftOpen=false
+  entries=[]
+  $('entry').reset()
+  $('entryList').replaceChildren()
+}
 function show(result){
+  resetDraft()
+  $('manageBooks').hidden=$('addAnother').hidden=!result.manual
   selection=undefined
   $('copyYear').hidden=true
   $('openYear').removeAttribute('href')
   $('yearPaste').value=''
   revision++
   data=result;totals=stats(data);skipped=[]
+  if(data.manual||data.challengeTotal)totals.manual=true
+  if(data.challengeTotal)Object.assign(totals,{pages:null,average:null,favorite:'',author:''})
   $('url').value=''
   $('paste').value=''
   $('want').href='https://www.goodreads.com/review/list/'+(data.id||'')+'?shelf=to-read'
@@ -269,7 +280,11 @@ function show(result){
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
   $('rating').value=String(data.books[0].rating||0)
   $('details').textContent=totals.partial?'missing page counts are excluded.':''
-  $('details').hidden=!totals.partial
+  $('details').hidden=!totals.partial||!totals.pages
+  if(data.reportedCount>data.books.length){
+    $('details').textContent='goodreads counts '+data.reportedCount+' reads in 2026. '+data.books.length+' titles are available for your shelf.'
+    $('details').hidden=false
+  }
   data.loading=!!data.id
   shelf.scrollLeft=0
   draw();matches();window.scrollTo(0,0)
@@ -306,7 +321,7 @@ async function enrich(current){
       if(data!==current)return
       if(b.pages)delete info.pages
       Object.assign(b,info)
-      if(current.source&&totals.partial&&info.pages){
+      if(!current.challengeTotal&&current.source&&totals.partial&&info.pages){
         const {pages,partial}=stats(current)
         Object.assign(totals,{pages,partial})
         $('details').hidden=!partial
@@ -326,6 +341,7 @@ async function enrich(current){
   if(current===data&&progress>9)drawShelf()
 }
 function home(){
+  resetDraft()
   revision++;data=null;$('welcome').hidden=false;$('results').hidden=true
   $('url').value='';$('error').hidden=true;window.scrollTo(0,0)
 }
@@ -355,19 +371,26 @@ $('url').oninput=()=>{
 }
 $('lookup').onsubmit=async e=>{
   e.preventDefault()
+  const challenge=annualKey($('url').value)
   const id=profileId($('url').value)
-  if(!id)return fail('Paste a Goodreads profile link like goodreads.com/user/show/123456.')
+  if(!id&&!challenge)return fail('paste a goodreads profile or 2026 reading challenge link.')
   $('error').hidden=true
   $('copyYear').hidden=true
   const job=++revision
   $('submit').disabled=true;$('submit').firstChild.textContent='reading…'
   try{
-    const response=await fetch('/year',{method:'POST',body:id,signal:AbortSignal.timeout(14500)})
+    const response=await fetch(challenge?'/challenge':'/year',{method:'POST',body:challenge||id,signal:AbortSignal.timeout(challenge?24000:14500)})
     const result=await response.json()
-    if(!response.ok){if(job===revision)offerPaste(id,result.error||'could not read this year.');return}
-    if(job===revision)show({...result,id})
+    if(!response.ok){
+      if(job===revision){
+        if(challenge)fail(result.error||'could not read this challenge.')
+        else offerPaste(id,result.error||'could not read this year.')
+      }
+      return
+    }
+    if(job===revision)show({...result,id:id||result.id})
   }catch{
-    if(job===revision)offerPaste(id,'we couldn’t reach goodreads. you can still import your year below.')
+    if(job===revision)challenge?fail('we couldn’t reach this challenge.'):offerPaste(id,'we couldn’t reach goodreads. you can still import your year below.')
   }finally{$('submit').disabled=false;$('submit').firstChild.textContent='unwrap my shelf'}
 }
 document.querySelector('.back').onclick=home
@@ -437,6 +460,133 @@ $('rating').onchange=()=>{
   draw();matches()
 }
 $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('chosen').onchange()}
+// The manual shelf is local to this tab. A draft can be closed and reopened
+// before creating the shelf. Editing an existing result works on a copy.
+const manualDialog=$('manualShelf')
+const suggestions=new Map([...catalogue,...demo].map(b=>[normalize(b.title),b]))
+let entries=[],editing=-1,score=0,autoAuthor='',draftOpen=false
+const starButtons=Array.from({length:5},(_,index)=>{
+  const button=make('button','☆')
+  const value=index+1
+  button.type='button'
+  button.setAttribute('aria-label',value+(value===1?' star':' stars'))
+  button.onclick=()=>setScore(score===value?0:value)
+  return button
+})
+$('stars').replaceChildren(...starButtons)
+function setScore(value){
+  score=value
+  starButtons.forEach((button,i)=>{
+    button.classList.toggle('filled',i<score)
+    button.textContent=i<score?'★':'☆'
+    button.setAttribute('aria-pressed',String(i+1===score))
+  })
+}
+function entryFields(index=-1){
+  editing=index
+  const b=entries[index]?.book
+  $('entryTitle').value=b?.title||''
+  $('entryAuthor').value=b?.author||''
+  $('entryPages').value=b?.pages||''
+  $('entryError').hidden=true
+  $('addBook').textContent=b?'save changes':data?'add & continue':'add another book'
+  autoAuthor=''
+  setScore(b?.rating||0)
+}
+$('entryTitle').oninput=()=>{
+  const author=$('entryAuthor')
+  if(!author.value.trim()||author.value===autoAuthor){
+    autoAuthor=suggestions.get(normalize($('entryTitle').value))?.author||''
+    author.value=autoAuthor
+  }
+}
+$('entry').oninput=()=>{$('entryError').hidden=true}
+function renderEntries(){
+  $('entryCount').textContent=entries.length?entries.length+(entries.length===1?' book added':' books added'):''
+  $('entryList').replaceChildren(...entries.map(({book},i)=>{
+    const li=make('li',''),text=make('div',book.title)
+    text.append(make('span',book.author+(book.rating?'  '+book.rating+' ★':'')))
+    const edit=make('button',i===editing?'cancel':'edit')
+    edit.setAttribute('aria-label',edit.textContent+' '+book.title)
+    edit.onclick=()=>{
+      entryFields(i===editing?-1:i)
+      renderEntries()
+      $('entryTitle').focus()
+    }
+    const remove=make('button','remove')
+    remove.setAttribute('aria-label','remove '+book.title)
+    remove.onclick=()=>{
+      entries.splice(i,1)
+      if(editing===i)entryFields()
+      else if(editing>i)editing--
+      renderEntries()
+    }
+    li.append(text,edit,remove)
+    return li
+  }))
+}
+function openManual(event){
+  const adding=event.currentTarget===$('addAnother')
+  $('manualHeading').textContent=adding?'add another book':'your books in 2026'
+  $('readerName').parentElement.hidden=adding
+  $('unwrap').textContent=data?'save to shelf':'unwrap my shelf'
+
+  $('editor').close()
+  if(!$('titles').children.length){
+    $('titles').append(...Array.from(suggestions.values(),b=>new Option(b.author,b.title)))
+  }
+  if(data||!draftOpen){
+    entries=(data?.books||[]).map((book,original)=>({book,original}))
+    $('readerName').value=data?.name||''
+    entryFields()
+    renderEntries()
+  }
+  if(!data){revision++;$('submit').disabled=false}
+  draftOpen=true
+  manualDialog.showModal()
+}
+$('manual').onclick=$('manageBooks').onclick=$('addAnother').onclick=openManual
+$('entry').onsubmit=e=>{
+  e.preventDefault()
+  const finish=e.submitter===$('unwrap')
+  const title=$('entryTitle').value,author=$('entryAuthor').value,pages=$('entryPages').value
+  if(!finish||!entries.length||editing>=0||title.trim()||author.trim()||pages||score){
+    try{
+      const book=manualBook({title,author,rating:score,pages:Number(pages)},entries.map(e=>e.book),editing)
+      const sample=demo.find(b=>normalize(b.title)===normalize(book.title)&&normalize(b.author)===normalize(book.author))
+      if(sample)book.id=sample.id
+      if(editing<0)entries.push({book})
+      else entries[editing].book=book
+    }catch(error){
+      $('entryError').textContent=error.message
+      $('entryError').hidden=false
+      ;(!title.trim()?$('entryTitle'):$('entryAuthor')).focus()
+      return
+    }
+    entryFields()
+    renderEntries()
+    $('entryList').scrollTop=$('entryList').scrollHeight
+  }
+  if(!finish){$('entryTitle').focus();return}
+  const keep=selection&&new Set(entries.flatMap(({original},i)=>selection.has(original)?[i]:[]))
+  const books=entries.map(e=>e.book)
+  const name=$('readerName').value.trim()
+  const favorite=data?.manual?totals.favorite:''
+  const authorChoice=data?.manual?totals.author:''
+  const previous=data?.manual?stats(data):null
+  manualDialog.close()
+  const appended=data&&books.length>data.books.length
+  show({name,books,manual:true})
+  if(appended)shelf.scrollLeft=shelf.scrollWidth
+  if(keep?.size)selection=keep
+  if(previous){
+    if(favorite!==previous.favorite&&books.some(b=>b.title===favorite))totals.favorite=$('favorite').value=favorite
+    if(authorChoice!==previous.author&&books.some(b=>b.author===authorChoice))totals.author=$('author').value=authorChoice
+    drawTotals()
+    matches()
+  }
+}
+
 const picker=$('storyPicker')
 let selection
 function chooseStoryBooks(){

@@ -3,16 +3,13 @@ function decode(s) {
     k[0]==='#' ? String.fromCodePoint(parseInt(k.slice(k[1]==='x'?2:1),k[1]==='x'?16:10)) :
     ({amp:'&',apos:"'",quot:'"',gt:'>',lt:'<',nbsp:' ',rsquo:'’',lsquo:'‘',mdash:'—',ndash:'–'})[k])
 }
-export function readYear(html) {
-  const name = decode(html.match(/<title>\s*([^<]+?)(?:’|&#39;|')s Year in Books/i)?.[1] || '')
-  const counts = [...html.matchAll(/class=["']heroImageContainer__count["']>\s*([\d,]+)/g)].map(m=>Number(m[1].replaceAll(',','')))
-  const average = parseFloat(html.match(/class=["']yyibAverageRatingData__pageCount["']>\s*([\d.]+)/)?.[1])
+export function yearCards(html){
   const books = []
-  const cards = html.split(/<span\s+class=["'][^"']*\b(?:standardCover|doubleSizeCover)\b[^"']*["']>/i)
+  const cards = html.split(/<span\b[^>]*?\bclass=["'][^"']*\b(?:standardCover|doubleSizeCover)\b[^"']*["'][^>]*>/i)
   for (const chunk of cards.slice(1)) {
     const card = chunk.split(/<\/span>\s*<\/div>\s*<\/div>|<hr\b|<h[1-6]\b/)[0]
     const img = card.match(/<img\b[^>]*>/i)?.[0]||''
-    const label = decode(img.match(/\balt="([^"]*)"/)?.[1]||'')
+    const label = decode(img.match(/\balt=(["'])(.*?)\1/i)?.[2]||img.match(/\btitle=(["'])(.*?)\1/i)?.[2]||'').trim()
     const cut = label.lastIndexOf(' by ')
     const id = card.match(/\/book\/show\/(\d+)/)?.[1]
     const path = img.match(/src="https:\/\/i\.gr-assets\.com\/images\/S\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)"/i)?.[1]
@@ -22,9 +19,21 @@ export function readYear(html) {
       rating:Math.min(5,(card.match(/class="readOnlyStar full"/g)||[]).length),
       cover:path ? '/cover/'+path : undefined})
   }
-  if (counts[1]===0) throw Error('This profile has no books in its 2026 year in books.')
-  if (!books.length || books.length !== counts[1]) throw Error('Goodreads didn’t return the complete 2026 shelf. Try your Goodreads CSV instead.')
-  return {name,books,pages:counts[0],average:Number.isFinite(average)?average:null}
+  return books
+}
+export function yearSummary(html){
+  const name = decode(html.match(/<title>\s*([^<]+?)(?:’|&#39;|')s Year in Books/i)?.[1] || '')
+  const counts = [...html.matchAll(/class=["']heroImageContainer__count["']>\s*([\d,]+)/g)].map(m=>Number(m[1].replaceAll(',','')))
+  const average = parseFloat(html.match(/class=["']yyibAverageRatingData__pageCount["']>\s*([\d.]+)/)?.[1])
+  const section=html.split(/class=["']bookCovers["']/i)[1]||html
+  const books=yearCards(section.split(/class=["'](?:widgetBreak|gr-button loadMoreButton)["']/i)[0])
+  const more=/<button\b[^>]*\bloadMoreButton\b[^>]*>/i.test(section)
+  return {name,books,expected:counts[1],more,pages:counts[0],average:Number.isFinite(average)?average:null}
+}
+export function readYear(html){
+  const {expected,more, ...result}=yearSummary(html)
+  if(!result.books.length||result.books.length!==expected)throw Error('Incomplete annual shelf')
+  return result
 }
 
 // Read just the public genre chips and the publisher description for this edition.
@@ -170,4 +179,15 @@ export function challengeBooks(html){
     books.set(id,{id,edition,title:label.slice(0,cut),author:label.slice(cut+4),cover:path?'/cover/'+path:undefined})
   }
   if(books.size===count)return {name,books:[...books.values()],source:'challenge'}
+}
+
+// Read the two public fields needed for an annual challenge link. Never
+// forward the embedded page state, tokens, display details or request headers.
+export function publicChallenge(html){
+  const raw=html.match(/window\.urcData\s*=\s*(\{[^\n]*\})/)?.[1]
+  if(!raw)return
+  const {displayUser,readingProgress}=JSON.parse(raw)
+  const profile=JSON.parse(displayUser).goodreadsProfileUrl
+  const id=profile?.match(/^https:\/\/www\.goodreads\.com\/user\/show\/(\d{1,15})(?:[-.][\w-]*)?\/?$/)?.[1]
+  if(id&&/^\d{1,7}$/.test(readingProgress))return {id,total:Number(readingProgress)}
 }

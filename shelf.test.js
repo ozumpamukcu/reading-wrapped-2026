@@ -281,3 +281,52 @@ test('only successful edition images get a private browser cache',async t=>{
  mock.mock.mockImplementation(async()=>new Response('',{status:404}))
  assert.equal((await query()).headers.get('cache-control'),'no-store')
 })
+
+test('manual shelves accept unlisted titles, ignore unrated books and prevent duplicates',async()=>{
+ const {manualBook}=await import('./public/books.js')
+ const input={title:'  A   Title ',author:'A Writer',rating:5,pages:200}
+ const first=manualBook(input,[])
+ assert.equal(first.title,'A Title')
+ assert.throws(()=>manualBook(input,[first]))
+ assert.throws(()=>manualBook({...input,rating:6},[]))
+ assert.throws(()=>manualBook({...input,author:'  '},[]))
+ const books=[manualBook(input,[first],0),manualBook({title:'Next',author:'Other'},[first])]
+ assert.equal(stats({books}).average,5)
+ assert.equal(stats({books}).count,2)
+ assert.equal(stats({books}).partial,true)
+})
+test('public annual continuation loads the last title and preserves the reported totals',async t=>{
+ const {serve}=await import('./api.js')
+ const page=year.replace('>2<','>3<')+'<button class="gr-button loadMoreButton" data-page="2"></button>'
+ const mock=t.mock.method(globalThis,'fetch',async url=>{
+   if(url.endsWith('/year_in_books/2026/123'))return new Response(page)
+   if(url.endsWith('/year_in_books/covers/show/2026/123/2'))return Response.json({last_page:true,html:'<span class="standardCover"><a href="/book/show/557"><img alt="Final by Writer"></a></span>'})
+   return new Response('',{status:404})
+ })
+ const query=()=>serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+ const result=await (await query()).json()
+ assert.equal(result.books.length,3)
+ assert.equal(result.books.at(-1).title,'Final')
+ mock.mock.mockImplementation(async url=>url.endsWith('/year_in_books/2026/123')?new Response(page):new Response('',{status:404}))
+ const partial=await (await query()).json()
+ assert.equal(partial.books.length,2)
+ assert.equal(stats(partial).count,3)
+ assert.equal(stats(partial).pages,1240)
+})
+test('annual links import public progress without passing on embedded page state',async t=>{
+ const {serve}=await import('./api.js')
+ const {annualKey}=await import('./public/books.js')
+ const path='/readingchallenges/gr/annual/2026/exampleChallenge'
+ assert.equal(annualKey('https://example.org'+path),undefined)
+ const key=annualKey('https://www.goodreads.com'+path+'?ref=test')
+ assert.equal(key,'exampleChallenge')
+ const info={readingProgress:'12',displayUser:JSON.stringify({goodreadsProfileUrl:'https://www.goodreads.com/user/show/123'}),internal:'ignored'}
+ t.mock.method(globalThis,'fetch',async url=>new Response(url.endsWith(path)?'window.urcData = '+JSON.stringify(info)+';':year))
+ const response=await serve(new Request('https://example.org/challenge',{method:'POST',body:key}))
+ assert.equal(response.headers.get('cache-control'),'no-store')
+ const d=await response.json()
+ assert.equal(d.reportedCount,12)
+ assert.equal(d.books.length,2)
+ assert.equal(d.pages,undefined)
+ assert.equal(d.internal,undefined)
+})

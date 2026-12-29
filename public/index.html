@@ -17,7 +17,7 @@
 <canvas width="2200" height="780" id="sample" aria-label="Sample bookshelf"></canvas>
 </div>
 <form id="lookup">
-<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="paste your goodreads profile link" autocomplete="off" inputmode="url" required>
+<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link or 2026 challenge link" placeholder="paste your goodreads profile link" autocomplete="off" inputmode="url" required>
 <button class="cta" id="submit"><span>unwrap my shelf</span> </button></div>
 <p id="error" role="alert" hidden></p>
 </form>
@@ -27,14 +27,14 @@
 <p id="pasteError" hidden>we couldn’t find the complete 2026 shelf. copy the entire page in a desktop browser or use a csv.</p>
 <button class="upload">use a goodreads csv</button>
 </section>
-<div class="alts"><button id="demo">try a sample shelf</button></div>
+<div class="alts"><button id="demo">try a sample shelf</button><button id="manual" aria-haspopup="dialog">no goodreads, no problem</button></div>
 </section>
 <section id="results" hidden>
 <button class="back">start over</button>
 <h1><canvas id="resultTitle" role="img"></canvas></h1>
 <div id="shelf" role="region" aria-label="bookshelf"></div>
 <div id="totals"></div>
-<div class="controls"><button id="download" class="cta">save instagram story</button><button id="chooseStory">choose story books</button><button id="edit">edit my shelf</button></div>
+<div class="controls"><button id="download" class="cta">save instagram story</button><button id="chooseStory">choose story books</button><button id="addAnother" aria-haspopup="dialog" hidden>add another book</button><button id="edit">edit my shelf</button></div>
 <p class="note" id="details"></p>
 <section class="recommend">
 <h2>what to read in 2027</h2>
@@ -43,6 +43,29 @@
 </section>
 </section>
 </main>
+<dialog id="manualShelf" aria-labelledby="manualHeading">
+<button class="close" aria-label="close">×</button>
+<h2 id="manualHeading">your books in 2026</h2>
+<form id="entry" autocomplete="off">
+<label>your name <span>(optional)</span><input id="readerName" maxlength="38" placeholder="first name"></label>
+<label>book title<input id="entryTitle" list="titles" maxlength="240" placeholder="type any title" autofocus></label>
+<datalist id="titles"></datalist>
+<label>author<input id="entryAuthor" maxlength="140" placeholder="author’s name"></label>
+<div class="entryExtras">
+<fieldset><legend>your rating <span>(optional)</span></legend>
+<div id="stars"></div>
+</fieldset>
+<label>pages <span>(optional)</span><input id="entryPages" type="number" inputmode="numeric" min="1" max="99999" placeholder="—"></label>
+</div>
+<p id="entryError" role="alert" hidden></p>
+<div class="entryActions">
+<button id="addBook" type="submit">add another book</button>
+<button id="unwrap" type="submit" class="cta">unwrap my shelf</button>
+</div>
+</form>
+<div id="entryCount" role="status"></div>
+<ol id="entryList"></ol>
+</dialog>
 <dialog id="bookDetail" aria-labelledby="bookTitle">
 <button class="close" aria-label="close book details" autofocus>×</button>
 <div class="bookInfo">
@@ -58,8 +81,9 @@
 <dialog id="guide">
 <button class="close" aria-label="Close">×</button>
 <h2>how it works</h2>
-<p>copy your goodreads profile link and paste it here. you don’t need to log in or join a reading challenge.</p>
-<p>we look for your 2026 year in books while signed out. if goodreads asks for a login, we also check your read shelf and 2026 challenge for a complete book list. a public profile or progress bar alone isn’t enough.</p>
+<p>paste your goodreads profile link or a 2026 reading challenge link. if your challenge counts more books, use its link to show that total. only public titles can appear on the shelf. you don’t need to log in or join a reading challenge.</p>
+<p>no goodreads? choose “no goodreads, no problem” and enter each title and author. ratings and page counts are optional. your list stays in this tab until you refresh or start over.</p>
+<p>we load all available pages of your 2026 year in books while signed out. if goodreads asks for a login, we also check your read shelf and 2026 challenge for a complete book list. a public profile or progress bar alone isn’t enough.</p>
 <p>missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
 <p>for more personal picks, add your library csv in edit my shelf. we use highly rated books from every year and skip books already on your shelves.</p>
 <p>tap a spine for details. your story starts with the first 12 books. choose up to 16 in shelf order and keep your full-year stats.</p>
@@ -80,6 +104,7 @@
 <div class="controls"><a class="cta" download="Reading-Wrapped-2026.png" id="save">save png</a><button id="changeStory">choose books</button></div>
 <p class="note">Press and hold the image to save it on your phone.</p></dialog>
 <dialog id="editor"><button class="close" aria-label="Close">×</button><h2>edit my shelf</h2>
+<button id="manageBooks" hidden>add or edit books</button>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>
 <label>Favorite book<select id="favorite"></select></label>
 <label>Favorite author<select id="author"></select></label>

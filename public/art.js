@@ -687,14 +687,19 @@ export function story(group,stats,name){
   const scale=Math.min(970/row.width,788/row.height)
   const w=row.width*scale,h=row.height*scale
   c.drawImage(row,540-w/2,914-h/2,w,h)
-  statEntries(stats).forEach(([key,value],i)=>{
-    const x=i<3?[219,540,861][i]:[310,770][i-3],y=i<3?1430:1605
-    label(c,String(value).toLowerCase(),x,y,'Garamond',i<3?77:54,i<3?262:410,ink)
+  const items=statEntries(stats)
+  const first=items.filter(([key])=>!key.startsWith('Favorite')).length
+  items.forEach(([key,value],i)=>{
+    const top=i<first
+    const count=top?first:items.length-first
+    const x=count===1?540:count===2?[310,770][top?i:i-first]:[219,540,861][i]
+    const y=top?1430:1605
+    label(c,String(value).toLowerCase(),x,y,'Garamond',top?77:54,top?262:410,ink)
     label(c,key.toLowerCase(),x,y+56,'Sans',27,258,ink)
   })
   c.globalAlpha=.02;c.fillStyle=c.createPattern(paper,'repeat');c.fillRect(0,0,1080,1920)
   return canvas
 }
 export function statEntries(s){
-  return [['Books read',s.count],['Pages read',s.pages?s.pages.toLocaleString('en-US')+(s.partial?'+':''):'—'],['Average rating',s.average?s.average.toFixed(2):'—'],['Favorite book',s.favorite||'—'],['Favorite author',s.author||'—']]
+  return [['Books read',s.count],['Pages read',s.pages?s.pages.toLocaleString('en-US')+(s.partial?'+':''):'—'],['Average rating',s.average?s.average.toFixed(2):'—'],['Favorite book',s.favorite||'—'],['Favorite author',s.author||'—']].filter(([,value])=>!s.manual||value!=='—')
 }
