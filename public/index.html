@@ -21,6 +21,12 @@
 <button class="cta" id="submit"><span>unwrap my shelf</span> </button></div>
 <p id="error" role="alert" hidden></p>
 </form>
+<section id="copyYear" hidden>
+<p><a id="openYear" target="_blank" rel="noreferrer">open your 2026 year in books</a>, select all and copy the whole page. paste it below. the page stays in your browser.</p>
+<textarea id="yearPaste" rows="1" aria-label="paste your year in books" placeholder="paste your year in books here" autocomplete="off" spellcheck="false"></textarea>
+<p id="pasteError" hidden>we couldn’t find the complete 2026 shelf. copy the entire page in a desktop browser or use a csv.</p>
+<button class="upload">use a goodreads csv</button>
+</section>
 <div class="alts"><button id="demo">try a sample shelf</button></div>
 </section>
 <section id="results" hidden>
@@ -28,7 +34,7 @@
 <h1><canvas id="resultTitle" role="img"></canvas></h1>
 <div id="shelf" role="region" aria-label="bookshelf"></div>
 <div id="totals"></div>
-<div class="controls"><button id="download" class="cta">save instagram story</button><button id="edit">edit my shelf</button></div>
+<div class="controls"><button id="download" class="cta">save instagram story</button><button id="chooseStory">choose story books</button><button id="edit">edit my shelf</button></div>
 <p class="note" id="details"></p>
 <section class="recommend">
 <h2>what to read in 2027</h2>
@@ -52,14 +58,25 @@
 <dialog id="guide">
 <button class="close" aria-label="Close">×</button>
 <h2>how it works</h2>
-<p>Open <a href="https://www.goodreads.com/user/show" target="_blank" rel="noreferrer">Goodreads</a>, tap your profile photo and choose <strong>Profile</strong>. Copy the address or use Share → Copy link.</p>
-<p>paste your link here. we use your 2026 year in books and check your want to read shelf when it’s visible. private shelves can be added in edit my shelf.</p>
-<p>edit your favorites, then save one 1080 × 1920 story with your first 12 books and full-year stats. the sample includes nine finished books and one current read.</p>
-<button class="upload">Use a Goodreads CSV instead</button>
+<p>copy your goodreads profile link and paste it here. you don’t need to log in or join a reading challenge.</p>
+<p>for automatic import, your full 2026 year in books page must open in a private browser window while signed out. we don’t check your challenge settings.</p>
+<p>missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
+<p>tap a spine for details. your story starts with the first 12 books. choose up to 16 in shelf order and keep your full-year stats.</p>
+<p>goodreads can block automatic imports even for public pages. if that happens, open your year from the link we show, select all, copy and paste the page here on desktop. you can also use your <a href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">library export</a>. the file stays in your browser.</p>
+<button class="upload">use a goodreads csv</button>
+</dialog>
+<dialog id="storyPicker" aria-labelledby="pickerTitle">
+<button class="close" aria-label="close" autofocus>×</button>
+<h2 id="pickerTitle">choose story books</h2>
+<input id="storySearch" type="search" autocomplete="off" aria-label="search by title or author" placeholder="search by title or author">
+<div class="choiceBar"><span id="storyCount" role="status"></span><button id="storyClear">clear all</button><button id="storyReset">reset</button></div>
+<div id="storyList"></div>
+<p id="storyEmpty" hidden>no books found</p>
+<button id="storyApply" class="cta">preview story</button>
 </dialog>
 <dialog id="preview"><button class="close" aria-label="Close">×</button>
 <img id="storyImage" alt="Your 2026 Instagram Story preview">
-<div class="controls"><a class="cta" download="Reading-Wrapped-2026.png" id="save">save png</a></div>
+<div class="controls"><a class="cta" download="Reading-Wrapped-2026.png" id="save">save png</a><button id="changeStory">choose books</button></div>
 <p class="note">Press and hold the image to save it on your phone.</p></dialog>
 <dialog id="editor"><button class="close" aria-label="Close">×</button><h2>edit my shelf</h2>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>

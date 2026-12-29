@@ -55,6 +55,35 @@ export function stats({books,pages,average}) {
     favorite:best?.title||'', author:author||''}
 }
 
-export function storyBooks(books){
-  return books.slice(0,12)
+export const storyLimit=16
+export function storyBooks(books,selection){
+  const chosen=selection&&books.filter((_,i)=>selection.has(i))
+  return chosen?.length?chosen.slice(0,storyLimit):books.slice(0,12)
+}
+
+// Inspect a detached template. Never attach copied markup or upload the page.
+export function copiedYear(html){
+  const template=document.createElement('template')
+  template.innerHTML=html
+  const page=template.content
+  const text=selector=>page.querySelector(selector)?.textContent.trim()||''
+  const heading=text('.coverTitle')||text('title')
+  if(!/\b2026\b/.test(heading)&&!page.querySelector('a[href*="/year_in_books/2026/"]'))return
+  const counts=Array.from(page.querySelectorAll('.heroImageContainer__count'),e=>Number(e.textContent.replace(/[^\d]/g,'')))
+  const books=[]
+  for(const card of page.querySelectorAll('.standardCover,.doubleSizeCover')){
+    const img=card.querySelector('img[alt]')
+    const link=card.querySelector('a[href*="/book/show/"]')?.getAttribute('href')||''
+    const edition=link.match(/\/book\/show\/(\d{1,15}(?:[.-][\w-]{1,180})?)/)?.[1]
+    const label=img?.getAttribute('alt')?.trim()
+    if(!label)continue
+    const cut=label.lastIndexOf(' by ')
+    const cover=img.getAttribute('src')?.match(/\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)$/i)?.[1]
+    books.push({title:cut<0?label:label.slice(0,cut),author:cut<0?'':label.slice(cut+4),
+      id:edition?.match(/^\d+/)?.[0],edition,cover:cover?'/cover/'+cover:undefined,
+      rating:Math.min(5,card.querySelectorAll('.readOnlyStar.full').length)})
+  }
+  if(!books.length||counts[1]!==books.length)return
+  return {books,name:text('.headerName'),pages:counts[0]||null,
+    average:parseFloat(text('.yyibAverageRatingData__pageCount'))||null}
 }

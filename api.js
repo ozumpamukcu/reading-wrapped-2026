@@ -13,8 +13,9 @@ function respond(body,type='text/plain',status=200){
 }
 const json=(data,status)=>respond(JSON.stringify(data),'application/json',status)
 async function get(url){
-  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(10000)})
-  if(r.status!==200)throw Error('Unavailable')
+  const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(10000),
+    headers:{Accept:url.includes('/books/')?'image/*':'text/html,application/xhtml+xml','Accept-Language':'en-US,en;q=0.9'}})
+  if(r.status!==200)throw Object.assign(Error('Unavailable'),{status:r.status})
   return r
 }
 export async function fetchText(url){
@@ -65,11 +66,16 @@ export async function serve(request,asset,loadBook=fetchText){
       }catch{}
       return json({titles})
     }
+    let html
     try{
-      const html=await fetchText('https://www.goodreads.com/user/year_in_books/2026/'+id)
-      return json(readYear(html))
-    }catch{
-      return json({error:'We couldn’t read a complete public 2026 Year in Books. Check the link or upload your Goodreads CSV.'},422)
+      html=await fetchText('https://www.goodreads.com/user/year_in_books/2026/'+id)
+    }catch(e){
+      return json({reason:e.status?'upstream_'+e.status:'connection',error:'goodreads didn’t let us load your year automatically. you can paste it below.'},502)
+    }
+    try{return json(readYear(html))}
+    catch{
+      const reason=html.includes('heroImageContainer__count')?'incomplete':'missing_year'
+      return json({reason,error:'we couldn’t read a complete year. check your 2026 finish dates or paste the page below.'},422)
     }
   }
   if(request.method!=='GET'&&request.method!=='HEAD')return respond('Method not allowed','text/plain',405)

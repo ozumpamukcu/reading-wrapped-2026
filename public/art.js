@@ -534,12 +534,15 @@ function layout(books){
   const height=Math.max(...specs.map(s=>s.h))+12
   return {specs,width,height}
 }
-export function paint(canvas,books,tile=false){
+export function paint(canvas,books,tile=false,lean=books.length>1){
   const {specs,width,height:natural}=layout(books)
   const height=tile?372:natural
   const pad=tile?1.6:7
-  const scale=tile?2.25:Math.min(4,2300/(width+14))
-  canvas.width=Math.ceil((width+2*pad)*scale)
+  // Rotate the last volume as one object. Leave room for its foot on the right.
+  const angle=lean?-5.5*Math.PI/180:0
+  const span=width+2*pad-specs.at(-1).h*Math.sin(angle)
+  const scale=tile?2.25:Math.min(4,2300/span)
+  canvas.width=Math.ceil(span*scale)
   canvas.height=Math.ceil(height*scale)
   const c=canvas.getContext('2d',{willReadFrequently:true})
   c.scale(scale,scale)
@@ -547,12 +550,17 @@ export function paint(canvas,books,tile=false){
   const skew=[-1.8,-1.2,0,1.5,2.4,1.8,1.2,.3,-.8,-1.6]
   const bounds=[]
   specs.forEach((s,i)=>{
-    const y=height-s.h-6+(s.hash%5-2)*1.3
+    const turn=i===specs.length-1?angle:0
+    const y=turn?Math.max(2-s.w*Math.sin(turn),height-6-s.h*Math.cos(turn))
+                :height-s.h-6+(s.hash%5-2)*1.3
     bounds.push({left:x*scale/canvas.width,top:y*scale/canvas.height,
-      width:s.w*scale/canvas.width,height:s.h*scale/canvas.height,base:s.base})
+      width:s.w*scale/canvas.width,height:s.h*scale/canvas.height,base:s.base,turn})
     c.save();c.translate(x,y)
-    const shift=skew[i%skew.length]
-    c.transform(1,0,-shift/s.h,1,shift,0)
+    if(turn)c.rotate(turn)
+    else{
+      const shift=skew[i%skew.length]
+      c.transform(1,0,-shift/s.h,1,shift,0)
+    }
     spine(c,books[i],s);c.restore();x+=s.w+.8
   })
   if(!books.some(b=>b.photo))inkTexture(c,scale)

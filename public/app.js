@@ -1,6 +1,6 @@
 import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
-import {profileId,parseCSV,exclusions,stats,storyBooks} from './books.js'
-import {picks,swapPick,catalogueSummary} from './picks.js'
+import {profileId,parseCSV,exclusions,stats,storyBooks,storyLimit,copiedYear} from './books.js'
+import {picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0
@@ -74,16 +74,20 @@ async function showBook(book,base){
 }
 
 // Buttons follow the same geometry as the painted books, even as a tile resizes.
-function interactiveRow(row,canvas,books,tile=false){
-  const bounds=paint(canvas,books,tile)
+function interactiveRow(row,canvas,books,tile=false,lean=true){
+  const bounds=paint(canvas,books,tile,lean)
   canvas.setAttribute('aria-hidden','true')
-  const buttons=bounds.map(({left,top,width,height,base},i)=>{
+  const buttons=bounds.map(({left,top,width,height,base,turn},i)=>{
     const button=make('button','')
     const book=books[i]
     button.className='spine'
     button.setAttribute('aria-label',[book.title,book.author].filter(Boolean).join(' by '))
     button.setAttribute('aria-haspopup','dialog')
     for(const [prop,value] of Object.entries({left,top,width,height}))button.style[prop]=value*100+'%'
+    if(turn){
+      button.style.transformOrigin='top left'
+      button.style.transform='rotate('+turn+'rad)'
+    }
     button.onclick=()=>showBook(book,base)
     return button
   })
@@ -120,7 +124,7 @@ function drawShelf(){
   for(let i=0;i<books.length;i+=10){
     const row=make('div','')
     row.className='bookRow'
-    interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10)
+    interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10,books.length>1&&i+10>=books.length)
     strip.append(row)
   }
   shelf.replaceChildren(strip)
@@ -224,6 +228,10 @@ function options(key,items,selected){
   $(key).value=selected
 }
 function show(result){
+  selection=undefined
+  $('copyYear').hidden=true
+  $('openYear').removeAttribute('href')
+  $('yearPaste').value=''
   revision++
   data=result;totals=stats(data);skipped=[]
   $('url').value=''
@@ -295,20 +303,39 @@ function fail(text){
   const other=make('button','Choose CSV')
   other.className='upload';other.onclick=()=>$('csv').click();$('error').append(other)
 }
+function offerPaste(id,message){
+  $('error').hidden=false
+  $('error').textContent=message
+  $('openYear').href='https://www.goodreads.com/user/year_in_books/2026/'+id
+  $('copyYear').hidden=false
+  $('pasteError').hidden=true
+}
+$('yearPaste').onpaste=e=>{
+  e.preventDefault()
+  const html=e.clipboardData.getData('text/html')
+  const result=html&&copiedYear(html)
+  if(result)show(result)
+  else $('pasteError').hidden=false
+}
+$('url').oninput=()=>{
+  $('copyYear').hidden=true
+  $('error').hidden=true
+}
 $('lookup').onsubmit=async e=>{
   e.preventDefault()
   const id=profileId($('url').value)
   if(!id)return fail('Paste a Goodreads profile link like goodreads.com/user/show/123456.')
   $('error').hidden=true
+  $('copyYear').hidden=true
   const job=++revision
   $('submit').disabled=true;$('submit').firstChild.textContent='reading…'
   try{
     const response=await fetch('/year',{method:'POST',body:id,signal:AbortSignal.timeout(14500)})
-    if(!response.ok)throw Error()
     const result=await response.json()
+    if(!response.ok){if(job===revision)offerPaste(id,result.error||'could not read this year.');return}
     if(job===revision)show({...result,id})
   }catch{
-    if(job===revision)fail('We couldn’t read your public 2026 Year in Books. Check the link or use a library CSV.')
+    if(job===revision)offerPaste(id,'we couldn’t reach goodreads. you can still import your year below.')
   }finally{$('submit').disabled=false;$('submit').firstChild.textContent='unwrap my shelf'}
 }
 document.querySelector('.back').onclick=home
@@ -372,9 +399,69 @@ $('rating').onchange=()=>{
   draw();matches()
 }
 $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('chosen').onchange()}
-$('download').onclick=async()=>{
+const picker=$('storyPicker')
+let selection
+function chooseStoryBooks(){
+  $('preview').close()
+  const draft=new Set(selection||data.books.slice(0,12).map((_,i)=>i))
+  const search=$('storySearch')
+  search.value=''
+  const list=$('storyList')
+  const choices=data.books.map((book,i)=>{
+    const row=make('label','')
+    const box=make('input','')
+    box.type='checkbox'
+    box.onchange=()=>{
+      if(!box.checked)draft.delete(i)
+      else if(draft.size<storyLimit)draft.add(i)
+      refresh()
+    }
+    const text=make('span',book.title)
+    text.append(make('small',book.author||''))
+    row.append(box,text)
+    return {row,box,key:normalize([book.title,book.author].join(' '))}
+  })
+  list.replaceChildren(...choices.map(c=>c.row))
+  function refresh(){
+    $('storyCount').textContent=draft.size+' of '+storyLimit+' selected'
+    $('storyApply').disabled=!draft.size
+    $('storyClear').disabled=!draft.size
+    choices.forEach(({box},i)=>{
+      box.checked=draft.has(i)
+      box.disabled=!box.checked&&draft.size>=storyLimit
+    })
+  }
+  search.oninput=()=>{
+    const query=normalize(search.value)
+    let found=0
+    for(const {row,key} of choices){
+      row.hidden=!key.includes(query)
+      if(!row.hidden)found++
+    }
+    $('storyEmpty').hidden=!!found
+    list.scrollTop=0
+  }
+  $('storyClear').onclick=()=>{draft.clear();refresh()}
+  $('storyReset').onclick=()=>{
+    draft.clear()
+    data.books.slice(0,12).forEach((_,i)=>draft.add(i))
+    search.value='';search.oninput();refresh()
+  }
+  $('storyApply').onclick=()=>{
+    if(!draft.size)return
+    selection=draft
+    picker.close()
+    previewStory()
+  }
+  search.oninput();refresh();picker.showModal()
+}
+$('chooseStory').onclick=$('changeStory').onclick=chooseStoryBooks
+$('download').onclick=previewStory
+async function previewStory(){
   await ready
-  const canvas=story(storyBooks(data.books),totals,data.name)
+  const chosen=storyBooks(data.books,selection)
+  const canvas=story(chosen,totals,data.name)
+  $('storyImage').alt='story with '+chosen.map(b=>b.title).join(', ')
   const a=$('save')
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href)

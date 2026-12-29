@@ -132,3 +132,34 @@ body,button,input,input::placeholder,textarea,textarea::placeholder,select,optio
  #bookAuthor,#bookSummary{text-align:center;font-size:15px}
  #bookRating{justify-content:center;margin:12px 0}
 }
+
+#guide{max-height:90svh;padding:30px}
+#guide p{font-size:15px;line-height:1.44}
+#storyPicker{width:min(94vw,500px);padding:29px 25px 24px;max-height:92svh}
+#storyPicker[open]{display:flex;flex-direction:column;gap:14px}
+#pickerTitle{margin:0;font-size:clamp(26px,6vw,36px)}
+#storySearch{min-width:0;border:1px solid #999;border-radius:12px;background:#fffef9;padding:9px 13px}
+.choiceBar{display:flex;align-items:center;gap:14px;font-size:14px}
+#storyCount{margin-right:auto}
+.choiceBar button{color:var(--rose)}
+.choiceBar button:disabled{color:#777}
+#storyList{overflow-y:auto;overscroll-behavior:contain;max-height:49svh;scrollbar-width:thin}
+#storyList label{display:flex;align-items:center;gap:14px;cursor:pointer;margin:0;padding:9px 3px;font-size:16px;line-height:1.28}
+#storyList label:hover{background:#ffacc620}
+#storyList input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--rose)}
+#storyList span{overflow-wrap:anywhere}
+#storyList small{display:block;color:#555;margin-top:3px;font-size:14px}
+#storyList input:disabled+span{opacity:.53}
+#storyApply{margin:0 auto;padding:12px 24px}
+#storyEmpty{text-align:center}
+@media(max-width:480px){
+ #storyPicker{padding:30px 16px 18px}
+ #preview .cta{padding:10px 15px;font-size:16px}
+ #preview .controls{gap:10px;font-size:15px;flex-wrap:wrap}
+}
+#copyYear{width:min(100%,520px);padding:0 10px;margin:0 auto}
+#copyYear p{font-size:15px;line-height:1.45;text-wrap:pretty}
+#copyYear button{font-size:15px;text-decoration:underline}
+#yearPaste{height:48px;padding:11px 16px;resize:none;margin:0 auto 12px}
+#pasteError{color:var(--rose)}
+#guide p{margin:12px 0}

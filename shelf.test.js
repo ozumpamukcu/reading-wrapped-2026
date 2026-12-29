@@ -166,3 +166,19 @@ test('reader IDs stay out of request URLs and private responses are uncached',as
  assert.deepEqual(await result.json(),JSON.parse(JSON.stringify(readYear(year))))
  assert.equal(upstream.mock.callCount(),1)
 })
+
+test('optional Story selection uses shelf positions and never changes totals',()=>{
+ const shelf=Array.from({length:45},(_,i)=>({title:'A book',id:i,pages:100}))
+ assert.deepEqual(storyBooks(shelf,new Set([44,3,20])).map(b=>b.id),[3,20,44])
+ assert.equal(storyBooks(shelf,new Set(shelf.map(b=>b.id))).length,16)
+ assert.equal(storyBooks(shelf,new Set()).length,12)
+ assert.equal(stats({books:shelf}).pages,4500)
+})
+test('unavailable Goodreads imports distinguish refusal from incomplete data',async t=>{
+ const {serve}=await import('./api.js')
+ const mock=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:403}))
+ const query=()=>serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+ assert.equal((await (await query()).json()).reason,'upstream_403')
+ mock.mock.mockImplementation(async()=>new Response('Sign in'))
+ assert.equal((await (await query()).json()).reason,'missing_year')
+})
