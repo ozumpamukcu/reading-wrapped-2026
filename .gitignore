@@ -5,3 +5,9 @@ node_modules/
 .env*
 *.log
 private/
+
+# Keep local exports and Goodreads downloads out of source control.
+*.html
+!public/index.html
+*.png
+*.xml

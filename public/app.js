@@ -1,9 +1,9 @@
 import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
-import {profileId,parseCSV,exclusions,stats,storyRows} from './books.js'
+import {profileId,parseCSV,exclusions,stats,storyBooks} from './books.js'
 import {picks,swapPick} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
-let data, totals, skipped=[], revision=0, page=0, rows=[]
+let data, totals, skipped=[], revision=0
 const small=matchMedia('(max-width:760px)')
 const shelf=$('shelf')
 let pan=null
@@ -129,12 +129,10 @@ function options(key,items,selected){
   $(key).replaceChildren(new Option('Choose…',''),...list.map(s=>new Option(s,s)))
   $(key).value=selected
 }
-function buttonText(){
-  $('download').textContent=rows.length>1?'Save Story '+(page+1)+' of '+rows.length:'save instagram story'
-}
 function show(result){
   revision++
-  data=result;totals=stats(data);skipped=[];page=0
+  data=result;totals=stats(data);skipped=[]
+  $('url').value=''
   $('paste').value=''
   $('want').href='https://www.goodreads.com/review/list/'+(data.id||'')+'?shelf=to-read'
   $('error').hidden=true;$('welcome').hidden=true;$('results').hidden=false
@@ -143,7 +141,6 @@ function show(result){
   options('author',data.books.map(b=>b.author),totals.author)
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
   $('rating').value=String(data.books[0].rating||0)
-  rows=storyRows(data.books);buttonText()
   $('details').textContent=totals.partial?'missing page counts are excluded.':''
   $('details').hidden=!totals.partial
   data.loading=!!data.id
@@ -283,17 +280,12 @@ $('rating').onchange=()=>{
 $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('chosen').onchange()}
 $('download').onclick=async()=>{
   await ready
-  const canvas=story(rows[page],totals,data.name,page,rows.length)
+  const canvas=story(storyBooks(data.books),totals,data.name)
   const a=$('save')
-  a.download='Reading-Wrapped-2026'+(rows.length>1?'-'+(page+1):'')+'.png'
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href)
   $('storyImage').src=a.href=URL.createObjectURL(blob)
-  a.textContent=rows.length===1?'save png':'Save '+(page+1)+' of '+rows.length
-  $('next').hidden=rows.length===1
   if(!$('preview').open)$('preview').showModal()
 }
-$('next').onclick=()=>{page=(page+1)%rows.length;buttonText();$('download').onclick()}
 await ready
 drawHome()
-if(window.personalShelf)show(window.personalShelf)

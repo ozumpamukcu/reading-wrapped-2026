@@ -55,10 +55,6 @@ export function stats({books,pages,average}) {
     favorite:best?.title||'', author:author||''}
 }
 
-// Balance the rows so the last Story never has just one leftover book.
-export function storyRows(books){
-  const pages=Math.ceil(books.length/12)
-  return Array.from({length:pages},(_,i)=>books.slice(
-    Math.round(i*books.length/pages),Math.round((i+1)*books.length/pages)
-  ))
+export function storyBooks(books){
+  return books.slice(0,12)
 }

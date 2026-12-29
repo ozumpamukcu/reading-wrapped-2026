@@ -637,7 +637,7 @@ export function headline(canvas,name){
   }
   c.restore()
 }
-export function story(group,stats,name,page,pages){
+export function story(group,stats,name){
   const canvas=document.createElement('canvas')
   canvas.width=1080;canvas.height=1920
   const c=canvas.getContext('2d')
@@ -656,7 +656,6 @@ export function story(group,stats,name,page,pages){
     label(c,String(value).toLowerCase(),x,y,'Garamond',i<3?77:54,i<3?262:410,ink)
     label(c,key.toLowerCase(),x,y+56,'Sans',27,258,ink)
   })
-  if(pages>1)label(c,(page+1)+' / '+pages,540,1780,'Sans',27,300,ink)
   c.globalAlpha=.02;c.fillStyle=c.createPattern(paper,'repeat');c.fillRect(0,0,1080,1920)
   return canvas
 }

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readYear,readWant,editionSignals} from './goodreads.js'
-import {profileId,parseCSV,stats,exclusions,storyRows} from './public/books.js'
+import {profileId,parseCSV,stats,exclusions,storyBooks} from './public/books.js'
 import {picks,swapPick,extractTopics} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
@@ -85,15 +85,16 @@ test('recommendation copy uses the reader’s own title and avoids assuming unra
  assert.ok(unrated.every(b=>!b.why.includes('liked')))
 })
 
-test('one balanced row of at most twelve books per Story, in reading order',()=>{
+test('one Story shows the first twelve books and preserves the full shelf and stats',()=>{
  for(const count of [1,9,12,13,16,24,25,36,37,45,120,501]){
-   const books=Array.from({length:count},(_,i)=>({title:'Book '+i}))
-   const groups=storyRows(books)
-   assert.equal(groups.length,Math.ceil(count/12))
-   assert.deepEqual(groups.flat(),books)
-   const sizes=groups.map(g=>g.length)
-   assert.ok(Math.max(...sizes)<=12)
-   assert.ok(Math.max(...sizes)-Math.min(...sizes)<=1)
+   const books=Array.from({length:count},(_,i)=>({title:'Book '+i,pages:100,rating:i===count-1?5:4}))
+   const row=storyBooks(books)
+   assert.equal(row.length,Math.min(12,count))
+   row.forEach((book,i)=>assert.equal(book.title,'Book '+i))
+   const totals=stats({books})
+   assert.equal(totals.count,count)
+   assert.equal(totals.pages,count*100)
+   assert.equal(totals.favorite,'Book '+(count-1))
  }
 })
 

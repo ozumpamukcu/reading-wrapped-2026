@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>reading wrapped 2026</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,7 +17,7 @@
 <canvas width="2200" height="780" id="sample" aria-label="Sample bookshelf"></canvas>
 </div>
 <form id="lookup">
-<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="paste your goodreads profile link" autocomplete="url" inputmode="url" required>
+<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="paste your goodreads profile link" autocomplete="off" inputmode="url" required>
 <button class="cta" id="submit"><span>unwrap my shelf</span> </button></div>
 <p id="error" role="alert" hidden></p>
 </form>
@@ -42,12 +42,12 @@
 <h2>how it works</h2>
 <p>Open <a href="https://www.goodreads.com/user/show" target="_blank" rel="noreferrer">Goodreads</a>, tap your profile photo and choose <strong>Profile</strong>. Copy the address or use Share → Copy link.</p>
 <p>paste your link here. we use your 2026 year in books and check your want to read shelf when it’s visible. private shelves can be added in edit my shelf.</p>
-<p>edit your favorites, then save a 1080 × 1920 image for stories. the sample includes nine finished books and one current read.</p>
+<p>edit your favorites, then save one 1080 × 1920 story with your first 12 books and full-year stats. the sample includes nine finished books and one current read.</p>
 <button class="upload">Use a Goodreads CSV instead</button>
 </dialog>
 <dialog id="preview"><button class="close" aria-label="Close">×</button>
 <img id="storyImage" alt="Your 2026 Instagram Story preview">
-<div class="controls"><a class="cta" download id="save">Save PNG</a><button id="next">Next Story</button></div>
+<div class="controls"><a class="cta" download="Reading-Wrapped-2026.png" id="save">save png</a></div>
 <p class="note">Press and hold the image to save it on your phone.</p></dialog>
 <dialog id="editor"><button class="close" aria-label="Close">×</button><h2>edit my shelf</h2>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>
