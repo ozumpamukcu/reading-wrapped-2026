@@ -77,9 +77,6 @@ h1,#results h1{width:100%}
 #shelf canvas{margin:auto}
 #shelf canvas+canvas{margin-top:12px}
 #owner{overflow-wrap:anywhere}
-#booklist{max-width:520px;margin:auto;text-align:left}
-#booklist summary{cursor:pointer;text-align:center;text-decoration:underline;text-underline-offset:4px;font-size:14px}
-#booklist p{overflow-wrap:anywhere}
 #preview{padding:15px 22px;width:min(96vw,490px);max-height:96svh}
 #storyImage{display:block;width:min(100%,39vh);margin:auto;border:1px solid #dddddd;border-radius:7px}
 #preview .controls{flex-direction:row;gap:15px;margin-top:14px}
@@ -94,8 +91,6 @@ article span{display:block;margin-top:6px;font-size:15px;color:#505050}
 article p{margin:0 0 5px;font-size:16px;line-height:1.45;text-wrap:pretty}
 article .reason{color:#333333}
 .skip{font-size:13px;margin-top:10px}
-#booklist{margin-top:24px}
-#booklist[open]{padding:10px 24px}
 #preview .note{margin-top:8px}
 #shelf canvas{max-height:none}
 @media(max-width:760px){

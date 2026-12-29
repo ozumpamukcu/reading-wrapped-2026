@@ -97,8 +97,6 @@ function show(result){
   options('favorite',data.books.map(b=>b.title),totals.favorite)
   options('author',data.books.map(b=>b.author),totals.author)
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
-  $('list').replaceChildren(...data.books.map(b=>make('p',b.title+' — '+b.author)))
-  $('booklist').open=false
   shots=Math.ceil(data.books.length/36);buttonText()
   $('details').textContent='Missing page counts are excluded.'
   $('details').hidden=!totals.partial
