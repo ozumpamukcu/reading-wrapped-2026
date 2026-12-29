@@ -1,5 +1,5 @@
 import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
-import {profileId,parseCSV,exclusions,stats,storyBooks,storyLimit,copiedYear} from './books.js'
+import {profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
 import {picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
@@ -171,6 +171,7 @@ small.onchange=()=>{drawHome();draw()}
 function matches(){
   const blocked=[data.blocked||'',...skipped].join('\n')
   const books=[...data.books,...(data.history||[])]
+  $('library').hidden=!!data.demo||data.checked==='CSV'
   document.querySelector('.recommend').hidden=false
   if(data.loading){
     $('matches').replaceChildren()
@@ -184,7 +185,7 @@ function matches(){
   const initialBest=next[0]?.title
   $('matches').replaceChildren()
   document.querySelector('.recommend').hidden=!next.length && !skipped.length
-  $('filter').hidden=!!data.demo || data.checked==='public' || data.checked==='personal'
+  $('filter').hidden=!!data.demo || data.checked==='public' || data.checked==='personal' || data.checked==='CSV'
   function cardAt(i){
     const b=next[i]
     const card=make('article','')
@@ -354,13 +355,18 @@ $('apply').onclick=()=>{
 $('csv').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
-  const filtering=$('exclusion').open
+  const filtering=$('exclusion').open||$('editor').open
   document.querySelector('dialog[open]')?.close()
   try{
     const source=await file.text()
     if(filtering){
-      data.blocked=(data.blocked||'')+'\n'+exclusions(source)
-      data.checked='CSV';matches()
+      includeLibrary(data,source)
+      const updated=stats(data)
+      if(!totals.favorite)totals.favorite=$('favorite').value=updated.favorite
+      if(!totals.author)totals.author=$('author').value=updated.author
+      totals.average=updated.average
+      $('rating').value=String(data.books[$('chosen').value].rating||0)
+      draw();matches()
     }else show(parseCSV(source))
   }catch(err){
     if(filtering){$('matchnote').hidden=false;$('matchnote').textContent=err.message}
@@ -385,6 +391,7 @@ $('chosen').onchange=()=>{
   $('photoNote').textContent='use a tightly cropped upright photo. it stays in this tab.'
 }
 $('rating').onchange=()=>{
+  data.books[$('chosen').value].edited=true
   data.books[$('chosen').value].rating=Number($('rating').value)
   const updated=stats(data)
   totals.average=updated.average

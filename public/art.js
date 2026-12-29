@@ -9,7 +9,7 @@ const sample=[
  ['Shoe Dog','Phil Knight',5,400,'1457284880i/27220736','Phil Knight traces Nike’s unlikely beginnings, from selling running shoes out of his car to building a global brand.'],
  ['Just Kids','Patti Smith',0,262,'1706691407i/206318521','Patti Smith remembers her friendship with Robert Mapplethorpe as two young artists finding their way in New York.'],
  ['Bizum Rize','Alper Taş',4,438,'1788981766i/258642353','Taş revisits the people and political history of Rize on Turkey’s Black Sea coast.'],
- ['Der Steppenwolf','Hermann Hesse',0,0,'1346841170i/69827','Harry Haller, torn between solitude and the desire to belong, encounters a mysterious theater that challenges his sense of self.']
+ ['Der Steppenwolf','Hermann Hesse',0,230,'1346841170i/69827','Harry Haller, torn between solitude and the desire to belong, encounters a mysterious theater that challenges his sense of self.']
 ]
 export const demo=sample.map(([title,author,rating,pages,path,summary])=>({
   title,author,rating,pages,reading:!pages,cover:'/cover/'+path+'.jpg',summary,id:path.split('/')[1]

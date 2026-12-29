@@ -2,13 +2,13 @@
 // and an editorial introduction. No reading history goes to a model.
 const catalogue = `
 Anything You Want|Derek Sivers|business memoir music technology founders creativity|Sivers tells how selling his own CDs became a business.
-How Music Got Free|Stephen Witt|music technology history business media innovation|Three unlikely figures upend the record industry.
+How Music Got Free|Stephen Witt|music technology history business media innovation industry|Three unlikely figures upend the record industry.
 Border|Kapka Kassabova|place history travel memoir migration voices|Kassabova follows families across the borders of Bulgaria, Greece and Turkey.
 Let My People Go Surfing|Yvon Chouinard|business memoir nature founders|A climber turns a small gear workshop into Patagonia.
 The Unwomanly Face of War|Svetlana Alexievich|history memoir place voices|Soviet women recount their lives on the front lines.
 The Sound of a Wild Snail Eating|Elisabeth Tova Bailey|nature memoir mind|A tiny companion becomes a reason to pay close attention during a long illness.
 The Door|Magda Szabó|literary family mind identity|A writer tests her housekeeper’s loyalty.
-The Eighth Life|Nino Haratischwili|family place history literary generations|A Georgian family guards a secret for generations.
+The Eighth Life|Nino Haratischwili|family place history literary generations memory politics|A Georgian family guards a secret for generations.
 The Return|Hisham Matar|place family memoir history migration|A son returns to Libya in search of the story of his missing father.
 The Idiot|Elif Batuman|literary love campus identity|A freshman learns how easily language, desire and email can lead her astray.
 The Museum of Whales You Will Never See|Kendra Greene|travel place art|Iceland’s tiny museums open onto stories about collecting, memory and belonging.
@@ -75,8 +75,8 @@ The Alignment Problem|Brian Christian|technology ethics science|Christian asks w
 Uncanny Valley|Anna Wiener|technology memoir business|A young publishing assistant joins a Silicon Valley startup.
 The Innovators|Walter Isaacson|technology history creativity|Collaborators turn early computing experiments into the digital world.
 The Idea Factory|Jon Gertner|technology business innovation history|Scientists at Bell Labs invent the foundations of modern communications.
-The Master Switch|Tim Wu|technology business history media|Wu follows the rise of monopolies in communications.
-The Song Machine|John Seabrook|music media business creativity|Seabrook goes inside the studios that manufacture pop hits.
+The Master Switch|Tim Wu|technology business history media industry politics|Wu follows the rise of monopolies in communications.
+The Song Machine|John Seabrook|music media business creativity industry|Seabrook goes inside the studios that manufacture pop hits.
 Meet Me in the Bathroom|Lizzy Goodman|music voices art|Musicians recall the revival of New York rock in the early 2000s.
 This Is What It Sounds Like|Susan Rogers and Ogi Ogas|music mind science|A record producer explores why certain songs feel made for us.
 The Creative Habit|Twyla Tharp|creativity art memoir|A choreographer shares the routines behind her work.
@@ -87,11 +87,60 @@ The Charioteer|Mary Renault|love history literary|A wounded soldier falls for an
 The Night Watchman|Louise Erdrich|family history place|A factory worker fights a government plan to dissolve his tribe.
 Bitter Orange|Claire Fuller|mystery literary|A researcher becomes absorbed in a couple living downstairs.
 The Essex Serpent|Sarah Perry|history mystery nature|A widow investigates rumors of a creature in the marshes.
+The Rest Is Noise|Alex Ross|music history politics art culture|Ross follows twentieth-century composers through revolutions, exile and war.
+The Orientalist|Tom Reiss|history empire migration identity place investigation|A biographer follows a writer from Baku through a maze of invented identities.
+The Fall of the Ottomans|Eugene Rogan|history empire politics place|Rogan traces how the First World War remade the Middle East.
+The Black Sea|Neal Ascherson|travel history place empire migration|A journey around the Black Sea uncovers centuries of trade and displacement.
+The Return of a King|William Dalrymple|history empire politics|Afghan accounts recast Britain’s disastrous invasion of Afghanistan.
+The Books of Jacob|Olga Tokarczuk|literary history voices empire identity|A religious leader crosses borders and faiths in eighteenth-century Europe.
+The Map of Salt and Stars|Zeyn Joukhadar|literary migration family place travel|Two journeys across the Middle East echo each other eight centuries apart.
+A Strangeness in My Mind|Orhan Pamuk|literary place history cities family memory|An Istanbul street vendor watches his city change over four decades.
+The Great Believers|Rebecca Makkai|literary grief family generations art|The lives of friends in Chicago’s art scene reverberate across decades.
+The Archive of Alternate Endings|Lindsey Drager|literary generations family memory|A recurring comet links siblings and stories across centuries.
+The Hare with Amber Eyes|Edmund de Waal|memoir art history memory generations family|A collection of miniature sculptures leads a potter through his family’s scattered history.
+The Piano Shop on the Left Bank|Thad Carhart|music memoir art creativity cities|A Paris piano repair shop draws an adult beginner back to music.
+Major Labels|Kelefa Sanneh|music business culture media history|Seven genres tell the story of how listeners form musical tribes.
+Perfecting Sound Forever|Greg Milner|music technology history innovation media|Milner follows the engineers who changed what a recording could sound like.
+The Sound of the City|Charlie Gillett|music history industry culture|A history of rock and roll follows the independent labels that shaped it.
+The Creative Gene|Hideo Kojima|creativity art technology memoir culture|A game designer revisits the books and films that shaped his worlds.
+Creativity, Inc.|Ed Catmull|business founders art creativity technology memoir|A Pixar cofounder describes how his team made unfinished ideas safe to share.
+The Everything Store|Brad Stone|technology business founders investigation industry|Stone investigates how Amazon grew from an online bookstore into a retail empire.
+The Box|Marc Levinson|business history innovation industry|A shipping container transforms ports, factories and the price of moving goods.
+The Power Broker|Robert Caro|cities history politics investigation place|Robert Moses reshapes New York without winning public office.
+Chip War|Chris Miller|technology industry history politics business|The struggle to manufacture tiny chips redraws global power.
+The Warmth of Other Suns|Isabel Wilkerson|history migration voices identity cities|Three people leave the American South and build new lives far from home.
+The Spirit Catches You and You Fall Down|Anne Fadiman|migration family science ethics identity|A child’s illness brings a Hmong family and an American hospital into conflict.
+The Gene|Siddhartha Mukherjee|science history family ethics|A physician traces heredity through his family and the history of genetics.
+The Dispossessed|Ursula K. Le Guin|scifi politics ethics science|A physicist leaves an anarchist moon to visit its wealthy neighboring planet.
+Kindred|Octavia E. Butler|scifi history family generations|A writer is pulled into the past to save an ancestor who enslaves others.
+A Memory Called Empire|Arkady Martine|scifi empire politics mystery identity|An ambassador investigates her predecessor’s death inside an empire she admires.
+The Goblin Emperor|Katherine Addison|fantasy politics comfort identity|A neglected son unexpectedly inherits a throne and a hostile court.
+The Adventures of Amina al-Sirafi|Shannon Chakraborty|fantasy myth travel history|A retired pirate returns to the Indian Ocean for one dangerous rescue.
+The Tainted Cup|Robert Jackson Bennett|fantasy mystery investigation nature|A detective investigates a murder by a tree in an empire besieged by leviathans.
+The Haunting of Hill House|Shirley Jackson|horror mind mystery|A lonely woman joins a small team investigating an unsettling old house.
+The Appeal|Janice Hallett|mystery voices investigation|Emails from a theater group hold the clues to a murder.
+The Talented Mr. Ripley|Patricia Highsmith|mystery obsession identity classic|A young American in Italy grows dangerously attached to someone else’s life.
+Possession|A. S. Byatt|literary love campus obsession poetry mystery|Two scholars uncover a secret correspondence between Victorian poets.
+The Transit of Venus|Shirley Hazzard|literary love family history|Two Australian sisters navigate the long consequences of love in postwar England.
+Writers & Lovers|Lily King|literary grief love creativity|A waitress tries to finish her first novel while mourning her mother.
+The Friend|Sigrid Nunez|literary grief art nature|A writer inherits a Great Dane after a friend’s death.
+The Faraway Nearby|Rebecca Solnit|memoir grief memory creativity family|A harvest of apricots prompts reflections on a mother’s fading memory.
+The Anthropocene Reviewed|John Green|memoir science culture nature|Green reviews everyday fragments of human life on a five-star scale.
+The End of Everything|Katie Mack|science|A cosmologist explores five ways the universe might end.
+An Immense World|Ed Yong|nature science mind|A tour of animal senses reveals worlds humans cannot perceive.
+The Argonauts|Maggie Nelson|memoir identity family independence|Nelson writes about language, intimacy and the family she builds.
 `.trim().split('\n').map(row=>{
   const [title,author,topics,copy]=row.split('|')
   return {title,author,tags:topics.split(' '),copy}
 })
 const themes={
+  empire:'empires|ottoman|osmanlı|colonialism|imperialism|colonial|postcolonial|imperium',
+  culture:'pop culture|cultural criticism|cultural history|popular culture|kültür',
+  politics:'politics|government|political science|political|geopolitics|democracy|demokrasi|siyaset|politik',
+  memory:'memory|memories|collective memory|hatıra|hafıza|erinnerung',
+  cities:'cities|urban|urbanism|new york|istanbul|city planning|şehir',
+  investigation:'journalism|investigative|true crime|reportage|gazetecilik',
+  industry:'industry|industries|corporate history|supply chain|monopoly|record labels|endüstri',
   migration:'migration|immigration|refugees|diaspora|exile|göç|einwanderung',
   founders:'entrepreneurship|founder|startup|girişimcilik',
   sports:'sports|basketball|tennis|football|running|sport',
@@ -133,11 +182,37 @@ const themes={
   poetry:'poem|poetry|şiir|mary oliver|rupi kaur|rumi|louise gluck'
 }
 export const normalize=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-const aliases={'the door':['az ajto','kapi'],'the idiot':['budala'],'the return':['donus'],'border':['sinir'],'the eighth life':['das achte leben'],'the remains of the day':['gunden kalanlar'],'the penelopiad':['penelopeia'],'the employees':['ansatte'],'the year of magical thinking':['sihirli dusunme yili'],'how music got free':['muzik nasil bedava oldu']}
+const aliases={'the rest is noise':['gerisi gurultu'],'the fall of the ottomans':['osmanlinin cokusu'],'a strangeness in my mind':['kafamda bir tuhaflik'],'the dispossessed':['mulksuzler'],'the door':['az ajto','kapi'],'the idiot':['budala'],'the return':['donus'],'border':['sinir'],'the eighth life':['das achte leben'],'the remains of the day':['gunden kalanlar'],'the penelopiad':['penelopeia'],'the employees':['ansatte'],'the year of magical thinking':['sihirli dusunme yili'],'how music got free':['muzik nasil bedava oldu']}
 
 // Book-level editorial tags cover editions with a short title and no synopsis.
 const profiles={
-  'there are rivers in the sky':'history place literary family',
+  'how to lose a country':'politics culture history',
+  'modernlesen turkiyenin tarihi':'empire history politics place',
+  'the silkworm':'mystery investigation',
+  'project hail mary':'scifi science technology',
+  'the martian':'scifi science technology',
+  'dune':'scifi politics empire nature','mistborn':'fantasy politics independence',
+  'the lord of the rings':'fantasy myth travel','the way of kings':'fantasy politics empire',
+  'the handmaid s tale':'scifi politics independence literary',
+  'educated':'memoir independence family identity','born a crime':'memoir identity politics family',
+  'homegoing':'history literary family generations migration','the kite runner':'family history migration literary',
+  'a little life':'literary grief family mind','klara and the sun':'scifi literary ethics technology',
+  'the midnight library':'comfort literary mind','conversations with friends':'literary love identity campus',
+  'tomorrow and tomorrow and tomorrow':'technology creativity literary art',
+  'the goldfinch':'literary art obsession grief','bunny':'campus horror literary',
+  'the silent patient':'mystery obsession mind','gone girl':'mystery love mind',
+  'bad blood':'business founders investigation technology ethics','the hard thing about hard things':'business founders technology memoir',
+  'empire of ai':'industry business politics investigation technology ethics',
+  'the thinking machine':'innovation founders industry technology business',
+  'thinking fast and slow':'psychology mind science','atomic habits':'psychology mind',
+  'this is your brain on music':'music science mind',
+  'crying in h mart':'memoir grief music family identity','the creative act':'creativity art music',
+  'the island of missing trees':'place family memory literary history',
+  'the god of small things':'family place history literary identity',
+  'one hundred years of solitude':'family generations literary history place memory',
+  'the unbearable lightness of being':'politics love literary identity',
+  'der steppenwolf':'classic literary mind identity','steppenwolf':'classic literary mind identity',
+  'there are rivers in the sky':'history place literary family memory',
   'mujeres del alma mia':'memoir identity independence',
   'limited edition of one':'music art memoir creativity',
   'the name of the rose':'mystery history literary',
@@ -147,19 +222,20 @@ const profiles={
   'little women':'classic family independence creativity','the night circus':'fantasy love art',
   'the odyssey':'myth classic travel','circe':'fantasy myth retelling independence',
   'happy place':'comfort love','blue sisters':'family grief literary',
-  'tomorrow and tomorrow and tomorrow':'technology creativity literary',
-  'shoe dog':'business founders memoir sports','just kids':'memoir music art creativity',
-  'how music works':'art music creativity media','the creative act':'art creativity',
+  'shoe dog':'business founders memoir sports industry','just kids':'memoir music art creativity',
+  'how music works':'art music creativity media culture',
   'ai superpowers':'technology innovation business','never split the difference':'business psychology',
-  'bizum rize':'voices place history','dschinns':'literary migration family generations identity',
-  'flights':'travel literary','yas':'grief mind','ottoman odyssey':'place history travel voices',
-  'istanbul':'place memoir history','you have not yet heard your favourite song':'media music technology',
+  'bizum rize':'voices place history politics','dschinns':'literary migration family generations identity',
+  'flights':'travel literary','yas':'grief mind','ottoman odyssey':'place history travel voices empire migration',
+  'istanbul':'place memoir history cities memory','you have not yet heard your favourite song':'media music technology industry',
   'the body keeps the score':'mind psychology science','pachinko':'family generations migration history',
   'the song of achilles':'myth retelling love','the great gatsby':'classic literary love',
   'the seven husbands of evelyn hugo':'literary love art','1984':'scifi literary',
   'the hobbit':'fantasy travel','the house of the spirits':'generations family literary history'
 }
 const topics={
+  empire:'the legacies of empires',culture:'cultural history',politics:'political change',
+  memory:'personal memory',cities:'city life',investigation:'investigative reporting',industry:'how industries change',
   business:'business stories',technology:'technology',music:'music',memoir:'memoirs',
   place:'how places shape people',grief:'stories about loss',history:'history',travel:'travel writing',
   science:'science',psychology:'human behavior',mind:'the workings of the mind',
@@ -204,28 +280,29 @@ export function extractTopics(genres,description){
   return [...new Set([...lookup(genres.join(' '),genreMap),...lookup(description,clueMap)])]
 }
 const titleKey=title=>normalize(title.split(':')[0].split(' (')[0])
+const byTitle=new Map(catalogue.map(book=>[titleKey(book.title),book]))
 export function catalogueSummary(book){
   const key=titleKey(book.title)
   return catalogue.find(b=>titleKey(b.title)===key&&normalize(b.author)===normalize(book.author))?.copy
 }
 function tagsFor(b){
   const key=titleKey(b.title)
-  const known=catalogue.find(book=>titleKey(book.title)===key)
-  const base=known?.tags || (Object.hasOwn(profiles,key)?profiles[key].split(' '):lookup([b.title,b.author].join(' '),genreMap))
+  const known=byTitle.get(key)
+  const base=(known&&(!b.author||normalize(known.author)===normalize(b.author))&&known.tags) || (Object.hasOwn(profiles,key)?profiles[key].split(' '):lookup([b.title,b.author].join(' '),genreMap))
   return [...new Set([...base,...lookup(b.shelves,genreMap),...(b.topics||[])])].filter(t=>Object.hasOwn(topics,t))
 }
-const rare=new Set(Object.keys(clues).filter(t=>!['technology','music','family','love','place','mystery','nature'].includes(t)))
 function features(books,favorite){
   const sources=new Map()
   const finished=books.filter(b=>!b.reading)
   // An explicit rating below four never feeds the recommender. Unrated
   // books are evidence only when no strong or selected favorite is visible.
-  const hasSignal=finished.some(b=>[4,5].includes(b.rating)||(!b.rating&&b.title===favorite))
+  const rated=finished.some(b=>[4,5].includes(b.rating))
+  const hasSignal=rated||finished.some(b=>!b.rating&&b.title===favorite)
   const excluded=new Set(finished.filter(b=>b.rating>0&&b.rating<4).map(b=>titleKey(b.title)))
   for(const b of finished){
     const key=titleKey(b.title)
     const chosen=b.title===favorite
-    if(excluded.has(key)||hasSignal&&!chosen&&![4,5].includes(b.rating))continue
+    if(excluded.has(key)||hasSignal&&![4,5].includes(b.rating)&&(rated||!chosen))continue
     const strength=(b.rating===5?1.8:b.rating===4?1.4:1)+(chosen?.35:0)
     const tags=tagsFor(b)
     if(!tags.length||sources.get(key)?.strength>=strength)continue
@@ -233,13 +310,77 @@ function features(books,favorite){
   }
   return [...sources.values()]
 }
-function overlap(a,b){
-  const shared=a.filter(t=>b.includes(t))
-  return shared.length/Math.max(1,Math.min(a.length,b.length))
+// The catalogue supplies document frequencies. Rare themes carry more
+// information than a broad label shared by dozens of otherwise unrelated books.
+const weights=new Map(Object.keys(topics).map(tag=>{
+  const frequency=catalogue.filter(b=>b.tags.includes(tag)).length
+  return [tag,1+Math.log((catalogue.length+1)/(frequency+1))]
+}))
+const mass=tags=>tags.reduce((sum,t)=>sum+(weights.get(t)||1),0)
+function cosine(tags,other,shared){
+  return mass(shared)/Math.sqrt(mass(tags)*mass(other))
 }
-function best(books,favorite,blocked,placed){
-  const seen=' '+normalize([blocked,...books.map(b=>b.title),...placed.map(b=>b.title)].join(' '))+' '
+// Use a concrete phrase when two matching themes describe the same interest.
+const combinations=[
+  ['music media','how recording changes what we hear'],
+  ['music industry','the business behind music'],
+  ['music history','music as cultural history'],
+  ['music creativity','how songs are made'],
+  ['technology media','how technology shapes culture'],
+  ['technology business','the companies behind new technology'],
+  ['technology innovation','how inventions take shape'],
+  ['technology industry','the people behind tech industries'],
+  ['industry history','industries that changed daily life'],
+  ['founders memoir','founders telling their own stories'],
+  ['founders creativity','building creative companies'],
+  ['business founders','how companies get started'],
+  ['sports memoir','life behind athletic success'],
+  ['art creativity','how artists work'],
+  ['art memoir','artists writing about their lives'],
+  ['retelling myth','new readings of old myths'],
+  ['empire history','the legacies of empires'],
+  ['politics history','the lives behind political change'],
+  ['identity migration','belonging between cultures'],
+  ['family generations','family histories across generations'],
+  ['place history','how history shapes a place'],
+  ['place memoir','places remembered through memoir'],
+  ['voices history','history told by witnesses'],
+  ['cities memory','how cities live in memory'],
+  ['literary history','intimate stories set against history'],
+  ['literary family','novels about complicated families'],
+  ['love independence','love and personal freedom'],
+  ['mind science','the science of the mind'],
+  ['scifi science','science fiction grounded in research'],
+  ['mystery campus','secrets in academic circles']
+].map(([tags,label])=>({tags:tags.split(' '),label}))
+const genreAnchors=new Set(['fantasy','scifi','mystery','horror','poetry','graphic'])
+function explanation(topicsHere,topic){
+  const pair=combinations.find(c=>c.tags.includes(topic)&&c.tags.every(t=>topicsHere.includes(t)))
+  return 'for your interest in '+(pair?.label||topics[topic])
+}
+function taste(books,favorite){
   const sources=features(books,favorite)
+  const anchored=sources.filter(b=>b.tags.some(t=>genreAnchors.has(t)))
+  const genres=new Set(anchored.flatMap(b=>b.tags.filter(t=>genreAnchors.has(t))))
+  const liked=new Map(),disliked=new Map()
+  const add=(map,tag,amount)=>map.set(tag,(map.get(tag)||0)+amount)
+  for(const source of sources){
+    for(const tag of source.tags)add(liked,tag,source.strength/Math.sqrt(source.tags.length))
+  }
+  // Weak ratings can reduce a match, but never introduce a recommendation.
+  for(const b of books){
+    if(b.reading||!b.rating||b.rating>=4)continue
+    const tags=tagsFor(b)
+    for(const tag of tags)add(disliked,tag,(4-b.rating)*.45/Math.sqrt(tags.length))
+  }
+  // Repeated evidence matters, with diminishing returns for a crowded genre.
+  const affinity=t=>Math.log1p(liked.get(t)||0)-.7*Math.log1p(disliked.get(t)||0)
+  return {sources,affinity,genres,genreShare:anchored.length/Math.max(1,sources.length)}
+}
+
+function best(profile,blocked,placed){
+  const {sources,affinity}=profile
+  const seen=' '+normalize([blocked,...placed.map(b=>b.title)].join(' '))+' '
   const used=new Set(placed.map(b=>b.source))
   const usedTopics=new Set(placed.map(b=>b.topic))
   const options=[]
@@ -248,50 +389,66 @@ function best(books,favorite,blocked,placed){
     if([key,...(aliases[key]||[])].some(x=>seen.includes(' '+x+' ')))continue
     const evidence=[]
     for(const source of sources){
-      if(sources.length>1&&placed.filter(p=>p.source===source.key).length>=2)continue
       const shared=book.tags.filter(t=>source.tags.includes(t))
       if(!shared.length)continue
-      const value=shared.reduce((n,t)=>n+(rare.has(t)?1.35:1),0)/Math.sqrt(book.tags.length*source.tags.length)
-      const weight=value*source.strength
-      evidence.push({source,shared,weight})
+      // A generic secondary theme such as travel is weak evidence by itself.
+      const isolated=shared.length===1&&source.tags.length>1
+      const minor=isolated&&shared[0]!==source.tags[0]&&shared[0]!==book.tags[0]
+      const match=cosine(book.tags,source.tags,shared)*source.strength*(minor ? .46 : isolated ? .76 : 1)
+      evidence.push({source,shared,match})
     }
     if(!evidence.length)continue
-    // A second, independent book reinforces a match. A source already used
-    // for another card has less influence on the remaining selections.
-    const support=evidence.map(e=>e.weight*(used.has(e.source.key)?.18:1)).sort((a,b)=>b-a)
-    const base=support[0]+.55*(support[1]||0)+.26*(support[2]||0)
-    if(base<=0)continue
-    const similarity=Math.max(0,...placed.map(b=>overlap(b.tags,book.tags)))
-    for(const {source,shared,weight} of evidence){
-      const topic=shared.slice().sort((a,b)=>Number(usedTopics.has(a))-Number(usedTopics.has(b))||Number(rare.has(b))-Number(rare.has(a)))[0]
-      const score=(base+.17*weight)*(1-.63*similarity)*(usedTopics.has(topic)?.53:1)*(used.has(source.key)?.23:1)
-      options.push({book,source,shared,score,topic})
-    }
+    evidence.sort((a,b)=>b.match-a.match)
+    const first=evidence[0]
+    // Give extra weight to a second favorite explaining a different part of
+    // the book. Two copies of the same signal should not earn this bonus.
+    const bridge=evidence.find(e=>e.match>=first.match*.42&&e.shared.some(t=>!first.shared.includes(t)))
+    const coverage=book.tags.reduce((n,t)=>n+affinity(t)*weights.get(t),0)/mass(book.tags)
+    const focused=book.tags.some(t=>profile.genres.has(t))
+    const fit=focused?1:1-.78*profile.genreShare
+    const secondary=first.shared.length===1&&first.source.tags.length>1&&first.shared[0]!==first.source.tags[0]
+    const depth=secondary&&!bridge ? .62 : 1
+    const relevance=(first.match+.55*coverage+.52*(bridge?.match||0))*fit*depth
+    if(relevance<=0)continue
+    const similarity=Math.max(0,...placed.map(p=>cosine(book.tags,p.tags,book.tags.filter(t=>p.tags.includes(t)))))
+    const sameAuthor=placed.some(p=>p.author===book.author)
+    const lead=evidence.find(e=>!used.has(e.source.key)&&e.match>=first.match*.68)||first
+    const topicsHere=lead.shared.slice().sort((a,b)=>{
+      const value=t=>(usedTopics.has(t) ? .4 : 1)*weights.get(t)*Math.max(.1,affinity(t))
+      return value(b)-value(a)
+    })
+    const topic=topicsHere[0]
+    const strength=relevance*(1-.56*similarity)*(sameAuthor ? .35 : 1)
+    const score=strength*(usedTopics.has(topic) ? .7 : 1)*(used.has(lead.source.key) ? .62 : 1)
+    options.push({book,score,lead,topic,bridge,topicsHere})
   }
   options.sort((a,b)=>b.score-a.score)
   const top=options[0]
   if(!top)return
-  const available=options.find(x=>!used.has(x.source.key)&&!usedTopics.has(x.topic)&&x.score>=top.score*.35)
-    ||options.find(x=>!used.has(x.source.key)&&x.score>=top.score*.36)
-  const {book,source,score,topic}=available||top
-  const direct=!placed.length
-  const repeated=placed.some(p=>p.topic===topic)
-  const why=direct&&source.liked?'because you liked '+source.title:
-    repeated?'more like '+source.title:'for your interest in '+topics[topic]
-  return {...book,score,topic,source:source.key,why}
+  const pick=options.find(o=>!used.has(o.lead.source.key)&&!usedTopics.has(o.topic)&&o.score>=top.score*.6)||top
+  const {book,score,lead,topic,bridge,topicsHere}=pick
+  let why=explanation([...topicsHere,...(bridge?.shared||[])],topic)
+  if(!placed.length&&lead.source.liked){
+    const second=bridge?.source
+    const both=second&&second.key!==lead.source.key&&lead.source.title.length+second.title.length<=49
+    why='because you liked '+lead.source.title+(both?' and '+second.title:'')
+  }else if(placed.some(p=>p.why===why))why='more like '+lead.source.title
+  return {...book,score,topic,source:lead.source.key,why}
 }
 export function picks(books,favorite,blocked=''){
   const selected=[]
+  const profile=taste(books,favorite)
+  const exclude=[blocked,...books.map(b=>b.title)].join('\n')
   while(selected.length<3){
-    const pick=best(books,favorite,blocked,selected)
+    const pick=best(profile,exclude,selected)
     if(!pick)break
     selected.push(pick)
   }
   return selected
 }
 export function swapPick(current,index,books,favorite,blocked,skipped){
-  const exclude=[blocked,...skipped,current[index].title].join('\n')
-  const replacement=best(books,favorite,exclude,current.filter((_,i)=>i!==index))
+  const exclude=[blocked,...books.map(b=>b.title),...skipped,current[index].title].join('\n')
+  const replacement=best(taste(books,favorite),exclude,current.filter((_,i)=>i!==index))
   if(!replacement)return false
   skipped.push(current[index].title)
   current[index]=replacement

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readYear,readWant,editionSignals,editionCover,shortDescription} from './goodreads.js'
-import {profileId,parseCSV,stats,exclusions,storyBooks} from './public/books.js'
+import {profileId,parseCSV,stats,exclusions,storyBooks,includeLibrary} from './public/books.js'
 import {picks,swapPick,extractTopics,catalogueSummary} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
@@ -45,7 +45,8 @@ test('recommendations respond to taste, exclude titles in all shelves, and repla
  assert.ok(next.every(b=>b.title!=='Anything You Want'))
  const again=picks(books,'Shoe Dog',exclusions(csv)+'\n'+next[0].title)
  assert.ok(again.every(b=>b.title!==next[0].title))
- assert.match(initial[0].why,/^because you liked (Shoe Dog|How Music Works)$/)
+ assert.match(initial[0].why,/^because you liked /)
+ assert.ok(initial[0].why.includes('How Music Works')&&initial[0].why.includes('Shoe Dog'))
  assert.ok(initial.every(b=>b.copy.endsWith('.')))
 })
 test('does not invent a taste when theme data is missing',()=>{
@@ -181,4 +182,35 @@ test('unavailable Goodreads imports distinguish refusal from incomplete data',as
  assert.equal((await (await query()).json()).reason,'upstream_403')
  mock.mock.mockImplementation(async()=>new Response('Sign in'))
  assert.equal((await (await query()).json()).reason,'missing_year')
+})
+
+test('a full CSV uses older rated reads while excluding the entire library',()=>{
+ const libraryCSV='Title,Author,Date Read,My Rating,Exclusive Shelf,Bookshelves\n'+
+ 'Unknown Book,A,2026/01/01,0,read,\nHow Music Works,B,2024/12/31,5,read,music\n'+
+ 'Normal People,C,2023/01/01,2,read,\nWays of Hearing,D,,0,to-read,\nShoe Dog,E,,5,currently-reading,'
+ const parsed=parseCSV(libraryCSV)
+ assert.equal(parsed.books.length,1)
+ assert.equal(parsed.history.length,2)
+ const recs=picks([...parsed.books,...parsed.history],'',parsed.blocked)
+ assert.equal(recs.length,3)
+ assert.ok(recs.every(b=>b.source==='how music works'&&b.title!=='Ways of Hearing'))
+ const data={books:[{title:'Unknown Book',pages:300,rating:4,edited:true}]}
+ includeLibrary(data,libraryCSV)
+ assert.equal(data.history.length,2)
+ assert.equal(stats(data).pages,300)
+ assert.equal(stats(data).average,4)
+ assert.ok(data.blocked.includes('Ways of Hearing'))
+})
+test('a strong genre preference outweighs incidental secondary themes',()=>{
+ for(const titles of [['Mistborn','Dune','The Hobbit'],['Project Hail Mary','The Martian','Dune']]){
+   const recs=picks(titles.map(title=>({title,rating:5})),titles.at(-1))
+   assert.equal(recs.length,3)
+   assert.ok(recs.every(b=>b.tags.some(t=>['fantasy','scifi'].includes(t))))
+ }
+})
+test('repeated shelf entries do not inflate taste and low ratings do not become positive anchors',()=>{
+ const book={title:'How Music Works',rating:5}
+ assert.deepEqual(picks([book,book,book],''),picks([book],''))
+ const rated=picks([book,{title:'Shoe Dog',rating:1},{title:'Normal People',rating:0}],'Normal People')
+ assert.ok(rated.every(b=>b.source==='how music works'))
 })

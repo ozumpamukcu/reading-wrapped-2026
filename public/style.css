@@ -163,3 +163,7 @@ body,button,input,input::placeholder,textarea,textarea::placeholder,select,optio
 #yearPaste{height:48px;padding:11px 16px;resize:none;margin:0 auto 12px}
 #pasteError{color:var(--rose)}
 #guide p{margin:12px 0}
+
+#library{display:block;margin:18px auto 0;color:var(--rose);font-size:15px;text-decoration:underline}
+#guide{padding:25px 30px}
+#guide p{margin:10px 0}

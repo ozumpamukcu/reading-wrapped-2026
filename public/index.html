@@ -61,6 +61,7 @@
 <p>copy your goodreads profile link and paste it here. you don’t need to log in or join a reading challenge.</p>
 <p>for automatic import, your full 2026 year in books page must open in a private browser window while signed out. we don’t check your challenge settings.</p>
 <p>missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
+<p>for more personal picks, add your library csv in edit my shelf. we use highly rated books from every year and skip books already on your shelves.</p>
 <p>tap a spine for details. your story starts with the first 12 books. choose up to 16 in shelf order and keep your full-year stats.</p>
 <p>goodreads can block automatic imports even for public pages. if that happens, open your year from the link we show, select all, copy and paste the page here on desktop. you can also use your <a href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">library export</a>. the file stays in your browser.</p>
 <button class="upload">use a goodreads csv</button>
@@ -86,7 +87,7 @@
 <label>your rating<select id="rating"><option value="0">unrated</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select></label>
 <div class="row"><button id="photo">Add spine photo</button><button id="reset">Use illustration</button></div>
 <p class="note" id="photoNote">Choose a tightly cropped, upright spine photo. It stays in this tab.</p>
-<button id="filter">add my want to read shelf</button><button class="cta closeDone">Done</button>
+<button id="library" class="upload">use my full goodreads history for picks</button><button id="filter">add my want to read shelf</button><button class="cta closeDone">Done</button>
 </dialog>
 <dialog id="exclusion"><button class="close" aria-label="Close">×</button>
 <h2>Skip the books you know</h2>

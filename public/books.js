@@ -28,20 +28,47 @@ function rowsFromCSV(source) {
 export function exclusions(source) {
   return rowsFromCSV(source).map(b=>b.Title).join('\n')
 }
-export function parseCSV(source) {
+function library(source){
   const rows=rowsFromCSV(source)
-  const books = []
-  for (const r of rows) {
-    const get = key => r[key] || ''
-    if (!get('Title') || !/^2026(?:[/-]|$)/.test(get('Date Read')) || (get('Exclusive Shelf') && get('Exclusive Shelf') !== 'read')) continue
-    const rating = +get('My Rating')
-    books.push({title:get('Title'), shelves:get('Bookshelves'), author:get('Author'), rating:rating>0 && rating<=5 ? rating : 0,
-      pages:parseInt(get('Number of Pages').replaceAll(',','')) || 0, id:get('Book Id'), date:get('Date Read')})
+  const books=[], history=[]
+  for(const r of rows){
+    const date=r['Date Read']||''
+    const shelf=r['Exclusive Shelf']
+    if(shelf && shelf!=='read'||!shelf&&!date)continue
+    const rating=Number(r['My Rating'])
+    const book={title:r.Title,author:r.Author||'',shelves:r.Bookshelves||'',
+      rating:Number.isInteger(rating)&&rating>=1&&rating<=5?rating:0,
+      pages:parseInt((r['Number of Pages']||'').replaceAll(',',''))||0,id:r['Book Id'],date}
+    if(/^2026(?:[/-]|$)/.test(date))books.push(book)
+    else history.push(book)
   }
-  if (!books.length) throw Error('No books marked read with a 2026 finish date. Check Date Read in Goodreads.')
-  return {books:books.reverse(), name:'', blocked:rows.map(b=>b.Title).join('\n'), checked:'CSV'}
+  return {books:books.reverse(),history,blocked:rows.map(b=>b.Title).join('\n'),checked:'CSV'}
+}
+export function parseCSV(source){
+  const result=library(source)
+  if(!result.books.length)throw Error('No books marked read with a 2026 finish date. Check Date Read in Goodreads.')
+  return {...result,name:''}
 }
 
+// A supplemental library enriches recommendations without changing the year's
+// book count, order, manual selections or page total.
+export function includeLibrary(data,source){
+  const {books,history,blocked}=library(source)
+  const all=[...history,...books]
+  const ids=new Map(all.filter(b=>b.id).map(b=>[b.id,b]))
+  const titles=new Map(all.map(b=>[b.title.toLowerCase(),b]))
+  const matched=new Set()
+  for(const book of data.books){
+    const match=ids.get(book.id)||titles.get(book.title.toLowerCase())
+    if(!match)continue
+    matched.add(match)
+    if(!book.rating&&!book.edited)book.rating=match.rating
+    book.shelves=match.shelves||book.shelves
+  }
+  data.history=all.filter(b=>!matched.has(b))
+  data.blocked=[data.blocked,blocked].filter(Boolean).join('\n')
+  data.checked='CSV'
+}
 export function stats({books,pages,average}) {
   books=books.filter(b=>!b.reading)
   const rated = books.filter(b=>b.rating)
