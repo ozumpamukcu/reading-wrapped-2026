@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="258" viewBox="0 0 1460 258">
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="258" viewBox="0 0 1490 258">
 <defs>
 <path id="e" d="M6 53C24 52 64 46 54 23C45 3 5 16 5 51C5 82 36 84 59 64"/>
 <path id="a" d="M55 26C42 2 3 20 5 53C6 89 51 81 56 42L57 19Q52 88 77 71"/>
@@ -22,7 +22,7 @@
 <use href="#e" x="1112" y="-2"/>
 <use href="#d" x="1182" y="-7"/>
 </g>
-<g fill="none" stroke="#d85580" stroke-linecap="round" stroke-linejoin="round" transform="translate(1290 99) rotate(-14)">
+<g fill="none" stroke="#d85580" stroke-linecap="round" stroke-linejoin="round" transform="translate(1320 94) rotate(-14)">
 <path stroke-width="8" d="M4 13C10-10 43 1 24 24L0 46Q23 42 31 47M62 2C42-2 31 48 50 47C69 46 80 4 62 2M85 12C95-9 121 3 104 25L80 46Q101 43 111 47M150 2C134-2 107 50 132 48C149 47 157 17 129 26"/>
 <path stroke-width="5" d="M-3 58Q76 54 148 63M64 66Q100 64 120 71"/>
 </g></svg>

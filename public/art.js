@@ -126,11 +126,11 @@ function spine(c,b,i,w,h) {
     const title=b.title.replace(/\s*\([^()]*#\d.*\)$/,'').split(': ')[0]
     c.save();c.translate(w*.51,(begin+end)/2);c.rotate(Math.PI/2)
     const short=title.length+b.author.length<19
-    const stacked=w>54 && !short || font==='Pen'||title.length>16
+    const stacked=w>51 && !short || font==='Pen'||title.length>16
     const upper=font==='Tall'||i===1||i===5||i===9
     const name=upper?title.toUpperCase():title
     if(stacked){
-      label(c,name,0,-w*.135,font,w*(font==='Pen'||font==='Tall'?.57:.41),end-begin,color)
+      label(c,name,0,-w*.15,font,w*(font==='Pen'||font==='Tall'?.49:.38),end-begin,color)
       label(c,b.author,0,w*.22,i%2?'Hand':'Sans',Math.min(w*.235,16),end-begin-4,color)
     }else{
       const n=end-begin
@@ -211,4 +211,40 @@ export async function tint(b) {
     const best=[...bucket.values()].sort((a,b)=>b.score-a.score)[0]
     if(best) b.tint='rgb('+best.rgb.map((v,j)=>Math.round(v*.46+[255,248,237][j]*.54)).join(',')+')'
   }catch{}
+}
+
+export function story(group,stats,name,page,pages){
+  const canvas=document.createElement('canvas')
+  canvas.width=1080;canvas.height=1920
+  const c=canvas.getContext('2d')
+  c.fillStyle='#fff9ef';c.fillRect(0,0,1080,1920)
+  c.lineJoin=c.lineCap='round'
+  const logo=document.querySelector('#results h1 img')
+  c.drawImage(logo,52,245,976,169)
+  label(c,name?name+'’s year in books':'My year in books',540,475,'Pen',64,800,ink)
+  star(c,118,186,34,yellow,-.4);sparkle(c,169,225,16,rose)
+  star(c,936,472,24,yellow,.35);sparkle(c,888,507,14,rose)
+  motif(c,'heart',804,196,52,rose)
+  const n=Math.ceil(group.length/12), size=Math.ceil(group.length/n)
+  const block=760/n
+  for(let j=0;j<n;j++){
+    const chunk=group.slice(j*size,(j+1)*size)
+    const height=Math.min(block-26,660,910*365/(chunk.length*57+72))
+    row(c,chunk,540,560+block*(j+.5)+height/2,900,block-30,false)
+  }
+  path(c,'M120 1373Q299 1363 482 1372M599 1371Q811 1360 960 1373',null,'#bc8a76',2)
+  motif(c,'bow',540,1372,58,rose)
+  const entries=statEntries(stats)
+  entries.forEach(([key,value],i)=>{
+    const x=i<3?[211,540,869][i]:[313,767][i-3],y=i<3?1460:1618
+    label(c,value,x,y,'Soft',i<3?64:45,i<3?268:405,ink)
+    label(c,key.toLowerCase(),x,y+61,'Hand',30,265,ink)
+  })
+  sparkle(c,106,1636,20,'#ea9caa');star(c,990,1406,13,yellow)
+  if(pages>1)label(c,(page+1)+' / '+pages,540,1780,'Hand',32,300,ink)
+  texture(c,.058)
+  return canvas
+}
+export function statEntries(s){
+  return [['Books read',s.count],['Pages read',s.pages?s.pages.toLocaleString('en-US')+(s.partial?'+':''):'—'],['Average rating',s.average?s.average.toFixed(2):'—'],['Favorite book',s.favorite||'—'],['Favorite author',s.author||'—']]
 }

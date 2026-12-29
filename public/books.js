@@ -6,7 +6,7 @@ export function profileId(input) {
   } catch {}
 }
 
-export function parseCSV(source) {
+function rowsFromCSV(source) {
   const rows = []
   let quoted = false, cell = '', row = []
   for (let i=0; i<=source.length; i++) {
@@ -21,17 +21,25 @@ export function parseCSV(source) {
     } else if (ch !== '\r') cell += ch
   }
   const headers = rows.shift() || []
-  if (quoted || !['Title','Author','Date Read'].every(k=>headers.includes(k))) throw Error('Choose a Goodreads library CSV with Title, Author and Date Read columns.')
+  if (quoted || !headers.includes('Title')) throw Error('Choose a Goodreads library CSV with Title, Author and Date Read columns.')
+  return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||'']))).filter(r=>r.Title)
+}
+
+export function exclusions(source) {
+  return rowsFromCSV(source).map(b=>b.Title).join('\n')
+}
+export function parseCSV(source) {
+  const rows=rowsFromCSV(source)
   const books = []
   for (const r of rows) {
-    const get = key => r[headers.indexOf(key)] || ''
+    const get = key => r[key] || ''
     if (!get('Title') || !/^2026(?:[/-]|$)/.test(get('Date Read')) || (get('Exclusive Shelf') && get('Exclusive Shelf') !== 'read')) continue
     const rating = +get('My Rating')
-    books.push({title:get('Title'), author:get('Author'), rating:rating>0 && rating<=5 ? rating : 0,
+    books.push({title:get('Title'), shelves:get('Bookshelves'), author:get('Author'), rating:rating>0 && rating<=5 ? rating : 0,
       pages:parseInt(get('Number of Pages').replaceAll(',','')) || 0, id:get('Book Id'), date:get('Date Read')})
   }
   if (!books.length) throw Error('No books marked read with a 2026 finish date. Check Date Read in Goodreads.')
-  return {books:books.reverse(), name:''}
+  return {books:books.reverse(), name:'', blocked:rows.map(b=>b.Title).join('\n'), checked:'CSV'}
 }
 
 export function stats({books,pages,average}) {

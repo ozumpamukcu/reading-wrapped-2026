@@ -32,10 +32,10 @@
 <div id="totals"></div>
 <div class="controls"><button id="download" class="cta">Save Instagram Story ↓</button><button id="edit">Edit my shelf</button></div>
 <p class="note" id="details"></p>
-<section class="recommend">
+<details id="booklist"><summary>View book list</summary><div id="list"></div></details><section class="recommend">
 <h2>Your 2027 reading list</h2>
 <p id="matchnote"></p><button id="filter">Exclude my Want to Read shelf</button>
-<div id="matches"></div>
+<label id="moodLabel">More like… <select id="mood"><option value="">My reading year</option></select></label><div id="matches"></div>
 </section>
 </section>
 </main>
@@ -47,6 +47,10 @@
 <p>Save your shelf as a 1080 × 1920 PNG for Stories. You can change your favorites and add spine photos before saving.</p>
 <button class="upload">Use a Goodreads CSV instead</button>
 </dialog>
+<dialog id="preview"><button class="close" aria-label="Close">×</button>
+<img id="storyImage" alt="Your 2026 Instagram Story preview">
+<div class="controls"><a class="cta" download id="save">Save PNG ↓</a><button id="next">Next Story →</button></div>
+<p class="note">1080 × 1920 · You can also press and hold the image to save it.</p></dialog>
 <dialog id="editor"><button class="close" aria-label="Close">×</button><h2>Edit my shelf</h2>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>
 <label>Favorite book<select id="favorite"></select></label>

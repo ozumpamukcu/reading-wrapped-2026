@@ -61,7 +61,7 @@ article{background:#f1edfa;border-radius:15px 12px 21px 14px;text-align:left;pad
 article:first-child{background:#fbe1e8}
 article:last-child:not(:first-child){background:#e4efdf}
 article small{font:24px Pen}
-article a{font:24px Soft;margin:13px 0 5px;text-decoration:none}
+article a{overflow-wrap:anywhere;font:24px Soft;margin:13px 0 5px;text-decoration:none}
 article p{font-size:15px}
 .skip{margin-top:auto;text-align:left;font-size:14px}
 @media(max-width:760px){
@@ -87,3 +87,17 @@ h1,#results h1{width:100%}
 #totals strong{font-size:20px}
 #totals div{max-width:45%;font-size:12px}
 }
+#moodLabel{display:flex;align-items:center;gap:10px;justify-content:center;margin:16px auto}
+#moodLabel select{width:auto;max-width:57%;margin:0;font-size:14px;padding:5px 10px}
+#shelf canvas{margin:auto}
+#shelf canvas+canvas{margin-top:12px}
+#owner{overflow-wrap:anywhere}
+#booklist{max-width:520px;margin:auto;text-align:left}
+#booklist summary{cursor:pointer;text-align:center;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#booklist p{overflow-wrap:anywhere}
+#preview{padding:15px 22px;width:min(96vw,490px);max-height:96svh}
+#storyImage{display:block;width:min(100%,39vh);margin:auto;border:1px solid #ddcbbc;border-radius:7px}
+#preview .controls{flex-direction:row;gap:15px;margin-top:14px}
+#preview .cta{padding:10px 22px;text-decoration:none}
+#preview .close{top:4px;right:9px;font-size:24px}
+#preview .note{text-align:center;margin:11px 0 0;font-size:12px}
