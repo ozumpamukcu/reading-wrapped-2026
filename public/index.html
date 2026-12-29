@@ -3,61 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reading Wrapped 2026</title>
+<title>reading wrapped 2026</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-<button id="help">How it works</button></header>
+<button id="help">how it works</button></header>
 <main>
 <section id="welcome">
-<h1><img src="title.svg" alt="Reading Wrapped 2026"></h1>
+<h1><img src="title.svg" alt="reading wrapped 2026"></h1>
 <div id="illustration">
 <canvas width="2200" height="780" id="sample" aria-label="Sample bookshelf"></canvas>
 </div>
 <form id="lookup">
-<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="Paste your Goodreads profile link" autocomplete="url" inputmode="url" required>
-<button class="cta" id="submit"><span>Unwrap my shelf</span> </button></div>
+<div class="search"><span aria-hidden="true">g</span><input id="url" aria-label="Goodreads profile link" placeholder="paste your goodreads profile link" autocomplete="url" inputmode="url" required>
+<button class="cta" id="submit"><span>unwrap my shelf</span> </button></div>
 <p id="error" role="alert" hidden></p>
 </form>
-<div class="alts"><button id="demo">Try a sample shelf</button></div>
+<div class="alts"><button id="demo">try a sample shelf</button></div>
 </section>
 <section id="results" hidden>
-<button class="back">Start over</button>
-<h1><img src="title.svg" alt="Reading Wrapped 2026"></h1>
-<p class="intro" id="owner"></p>
-<div id="shelf"></div>
+<button class="back">start over</button>
+<h1><canvas id="resultTitle" role="img"></canvas></h1>
+<div id="shelf" role="region" aria-label="bookshelf"></div>
 <div id="totals"></div>
-<div class="controls"><button id="download" class="cta">Save Instagram Story</button><button id="edit">Edit my shelf</button></div>
+<div class="controls"><button id="download" class="cta">save instagram story</button><button id="edit">edit my shelf</button></div>
 <p class="note" id="details"></p>
 <section class="recommend">
-<h2>What to read in 2027</h2>
-<p id="matchnote"></p><button id="filter">Filter my Want to Read shelf</button>
+<h2>what to read in 2027</h2>
+<p id="matchnote"></p>
 <div id="matches"></div>
 </section>
 </section>
 </main>
 <dialog id="guide">
 <button class="close" aria-label="Close">×</button>
-<h2>How it works</h2>
+<h2>how it works</h2>
 <p>Open <a href="https://www.goodreads.com/user/show" target="_blank" rel="noreferrer">Goodreads</a>, tap your profile photo and choose <strong>Profile</strong>. Copy the address or use Share → Copy link.</p>
-<p>Paste that link here. We look for your public 2026 Year in Books, draw your shelf, and suggest three books for next year. Your private shelves stay private.</p>
-<p>Save your shelf as a 1080 × 1920 PNG for Stories. You can change your favorites and add spine photos before saving.</p>
+<p>paste your link here. we use your 2026 year in books and check your want to read shelf when it’s visible. private shelves can be added in edit my shelf.</p>
+<p>edit your favorites, then save a 1080 × 1920 image for stories. the sample includes nine finished books and one current read.</p>
 <button class="upload">Use a Goodreads CSV instead</button>
 </dialog>
 <dialog id="preview"><button class="close" aria-label="Close">×</button>
 <img id="storyImage" alt="Your 2026 Instagram Story preview">
 <div class="controls"><a class="cta" download id="save">Save PNG</a><button id="next">Next Story</button></div>
 <p class="note">Press and hold the image to save it on your phone.</p></dialog>
-<dialog id="editor"><button class="close" aria-label="Close">×</button><h2>Edit my shelf</h2>
+<dialog id="editor"><button class="close" aria-label="Close">×</button><h2>edit my shelf</h2>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>
 <label>Favorite book<select id="favorite"></select></label>
 <label>Favorite author<select id="author"></select></label>
-<label>Book spine<select id="chosen"></select></label>
+<label>book<select id="chosen"></select></label>
+<label>your rating<select id="rating"><option value="0">unrated</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select></label>
 <div class="row"><button id="photo">Add spine photo</button><button id="reset">Use illustration</button></div>
 <p class="note" id="photoNote">Choose a tightly cropped, upright spine photo. It stays in this tab.</p>
-<button class="cta closeDone">Done</button>
+<button id="filter">add my want to read shelf</button><button class="cta closeDone">Done</button>
 </dialog>
 <dialog id="exclusion"><button class="close" aria-label="Close">×</button>
 <h2>Skip the books you know</h2>

@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readYear} from './goodreads.js'
-import {profileId,parseCSV,stats,exclusions} from './public/books.js'
-import {picks,swapPick} from './public/picks.js'
+import {readYear,readWant,editionSignals} from './goodreads.js'
+import {profileId,parseCSV,stats,exclusions,storyRows} from './public/books.js'
+import {picks,swapPick,extractTopics} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
   for(const u of ['https://www.goodreads.com/user/show/123?ref=nav_profile_l','goodreads.com/user/show/123-name','https://goodreads.com/user/year_in_books/2026/123','https://m.goodreads.com/review/list/123?shelf=read']) assert.equal(profileId(u),'123')
@@ -39,12 +39,14 @@ test('recommendations respond to taste, exclude titles in all shelves, and repla
  const books=[{title:'Shoe Dog',rating:5},{title:'How Music Works',rating:5}]
  const initial=picks(books,'Shoe Dog')
  assert.equal(initial.length,3)
- assert.equal(initial[0].title,'Anything You Want')
+ assert.deepEqual(new Set(initial.map(b=>b.source)),new Set(['shoe dog','how music works']))
+ assert.ok(new Set(initial.map(b=>b.topic)).size>1)
  const next=picks(books,'Shoe Dog',exclusions(csv))
  assert.ok(next.every(b=>b.title!=='Anything You Want'))
  const again=picks(books,'Shoe Dog',exclusions(csv)+'\n'+next[0].title)
  assert.ok(again.every(b=>b.title!==next[0].title))
- assert.ok(initial.every(b=>b.why.startsWith('Because you liked ') && b.copy.endsWith('.')))
+ assert.match(initial[0].why,/^because you liked (Shoe Dog|How Music Works)$/)
+ assert.ok(initial.every(b=>b.copy.endsWith('.')))
 })
 test('does not invent a taste when theme data is missing',()=>{
  assert.equal(picks([{title:'xyz'}],'').length,0)
@@ -75,6 +77,52 @@ test('recommendation copy uses the reader’s own title and avoids assuming unra
  const source=[{title:'Normal People',rating:5}]
  const results=picks(source,'Normal People')
  assert.ok(results.length)
- assert.ok(results.every(b=>b.why==='Because you liked Normal People'))
- assert.equal(picks([{title:'Normal People',rating:0}],'')[0].why,'Because you read Normal People')
+ assert.equal(results[0].why,'because you liked Normal People')
+ assert.ok(results.slice(1).every(b=>b.why.startsWith('for your interest in ')))
+ const unrated=picks([{title:'Normal People',rating:0},{title:'Shoe Dog',rating:0}],'')
+ assert.equal(unrated.length,3)
+ assert.equal(new Set(unrated.map(b=>b.source)).size,2)
+ assert.ok(unrated.every(b=>!b.why.includes('liked')))
+})
+
+test('one balanced row of at most twelve books per Story, in reading order',()=>{
+ for(const count of [1,9,12,13,16,24,25,36,37,45,120,501]){
+   const books=Array.from({length:count},(_,i)=>({title:'Book '+i}))
+   const groups=storyRows(books)
+   assert.equal(groups.length,Math.ceil(count/12))
+   assert.deepEqual(groups.flat(),books)
+   const sizes=groups.map(g=>g.length)
+   assert.ok(Math.max(...sizes)<=12)
+   assert.ok(Math.max(...sizes)-Math.min(...sizes)<=1)
+ }
+})
+
+test('never use low ratings or unfinished books as a taste signal',()=>{
+ const low=[{title:'Normal People',rating:1},{title:'Shoe Dog',rating:2},{title:'Circe',rating:3}]
+ const favorite='Shoe Dog'
+ assert.deepEqual(picks(low,favorite),[])
+ const mixed=[...low,{title:'The Bell Jar',rating:5,reading:true},{title:'Dschinns',rating:0}]
+ const results=picks([...mixed,{title:'How Music Works',rating:4}],favorite)
+ assert.equal(results.length,3)
+ assert.ok(results.every(b=>b.source==='how music works'))
+ const selected=picks([{title:'Normal People',rating:0},{title:'Shoe Dog',rating:0}],'Normal People')
+ assert.equal(selected.length,3)
+ assert.ok(selected.every(b=>b.source==='normal people'))
+})
+
+test('combine edition genres with clues in the description',()=>{
+ const html='<div class="BookPageMetadataSection__genreButton"><a href="/genres/music">Music</a></div>'+
+   '<div class="BookPageMetadataSection__description"><span class="Formatted">A family of musicians</span></div>'
+ const {genres,description}=editionSignals(html)
+ const tags=extractTopics(genres,description)
+ assert.ok(tags.includes('family'))
+ assert.ok(tags.includes('music'))
+})
+
+test('only accept a complete, public Want to Read shelf',async()=>{
+ const page=title=>'<h1>Want to Read (2)</h1><td class="field title"><a href="/book/show/123">'+title+'</a></td>'
+ assert.deepEqual(await readWant(n=>page(n===1?'A &amp; B':'C')),['A & B','C'])
+ assert.equal(await readWant(n=>n===1?page('A'):'Sign in'),null)
+ assert.equal(await readWant(()=>page('A')),null)
+ assert.deepEqual(await readWant(()=>'<h1>Want to Read (0)</h1>'),[])
 })

@@ -17,11 +17,69 @@ export function readYear(html) {
     const id = card.match(/\/book\/show\/(\d+)/)?.[1]
     const path = img.match(/src="https:\/\/i\.gr-assets\.com\/images\/S\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)"/i)?.[1]
     if (!label) continue
-    books.push({id,title:cut<0?label:label.slice(0,cut),author:cut<0?'':label.slice(cut+4),
+    const edition=card.match(/href=["']\/book\/show\/(\d{1,15}(?:[.-][a-zA-Z0-9_-]{1,180})?)["']/)?.[1]||id
+    books.push({id,edition,title:cut<0?label:label.slice(0,cut),author:cut<0?'':label.slice(cut+4),
       rating:Math.min(5,(card.match(/class="readOnlyStar full"/g)||[]).length),
       cover:path ? '/cover/'+path : undefined})
   }
   if (counts[1]===0) throw Error('This profile has no books in its 2026 year in books.')
   if (!books.length || books.length !== counts[1]) throw Error('Goodreads didn’t return the complete 2026 shelf. Try your Goodreads CSV instead.')
   return {name,books,pages:counts[0],average:Number.isFinite(average)?average:null}
+}
+
+// Read just the public genre chips and the publisher description for this edition.
+// Reduce the text to topic labels before it leaves the server.
+export function editionSignals(html){
+  const genres = Array.from(html.matchAll(/BookPageMetadataSection__genreButton[^>]*>\s*<a[^>]*\/genres\/([a-z0-9-]+)["']/gi),m=>m[1].replaceAll('-',' ')).slice(0,16)
+  const start = html.indexOf('BookPageMetadataSection__description')
+  const description = start<0?'':decode((html.slice(start,start+16000).match(/<span class="Formatted">([\s\S]*?)<\/span>/)?.[1]||'').replace(/<[^>]*>/g,' '))
+  return {genres,description}
+}
+
+export function publication(html,edition){
+  const fallback=Number(html.match(/data-testid="pagesFormat">([\d,]+) pages/i)?.[1].replaceAll(',',''))||0
+  const metadata=html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
+  if(metadata){
+    try{
+      const state=JSON.parse(metadata).props.pageProps.apolloState
+      const id=edition.match(/^\d+/)[0]
+      const book=Object.values(state).find(b=>b?.__typename==='Book' && String(b.legacyId)===id)
+      if(book?.details){
+        const {numPages,publisher}=book.details
+        return {pages:Number(numPages)||fallback,publisher:typeof publisher==='string'?publisher.slice(0,90):''}
+      }
+    }catch{}
+  }
+  return {pages:fallback,publisher:''}
+}
+
+// Accept only the requested shelf, with its reported total. Sign-in and
+// challenge pages have no verifiable count and are never treated as empty.
+export function wantPage(html){
+  const heading=html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||''
+  const match=decode(heading.replace(/<[^>]*>/g,' ')).match(/Want to Read[^()]{0,40}\(([\d,]+)\)/i)
+  if(!match)return null
+  const total=Number(match[1].replaceAll(',',''))
+  const titles=[]
+  for(const row of html.matchAll(/<td\b[^>]*class=["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)){
+    const label=row[1].match(/<a\b[^>]*\/book\/show\/\d+[^>]*>([\s\S]*?)<\/a>/i)?.[1]
+    const title=decode((label||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim()
+    if(title) titles.push(title)
+  }
+  return {total,titles}
+}
+export async function readWant(getPage){
+  const titles=[]
+  let total
+  for(let page=1;page<=30;page++){
+    const parsed=wantPage(await getPage(page))
+    if(!parsed || (total!=null&&parsed.total!==total))return null
+    total=parsed.total
+    if(!parsed.titles.length&&total)return null
+    if(titles.length&&parsed.titles.length&&titles.slice(-parsed.titles.length).join('\n')===parsed.titles.join('\n'))return null
+    titles.push(...parsed.titles)
+    if(titles.length===total)return titles
+    if(titles.length>total)return null
+  }
+  return null
 }

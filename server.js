@@ -1,6 +1,9 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { readYear } from './goodreads.js'
+import { extractTopics } from './public/picks.js'
+import { readYear, readWant, editionSignals, publication } from './goodreads.js'
 
 const types = {html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain'}
 const port = Number(process.env.PORT || 4326)
@@ -9,6 +12,29 @@ async function get(url) {
   const response = await fetch(url,{signal:AbortSignal.timeout(10000),redirect:'error'})
   if(response.status!==200) throw Error('Unavailable')
   return response
+}
+// Only cache public book details. The reader and their shelves stay out of this cache.
+const editions=new Map()
+const runFile=promisify(execFile)
+async function publicBook(slug){
+  const url='https://www.goodreads.com/book/show/'+slug
+  try{
+    const {stdout}=await runFile('curl',['-q','--silent','--fail','--max-time','7',url],{maxBuffer:4*1024*1024,timeout:8000})
+    return stdout
+  }catch(error){
+    if(error.code!=='ENOENT')throw error
+    return (await get(url)).text()
+  }
+}
+async function editionData(slug){
+  if(editions.has(slug))return editions.get(slug)
+  const html=await publicBook(slug)
+  if(!html)return {}
+  const {genres,description}=editionSignals(html)
+  const info={...publication(html,slug),topics:extractTopics(genres,description)}
+  if(editions.size>=600)editions.delete(editions.keys().next().value)
+  editions.set(slug,info)
+  return info
 }
 createServer(async (req,res)=>{
   const url = new URL(req.url,'http://localhost')
@@ -23,6 +49,23 @@ createServer(async (req,res)=>{
   if (req.method!=='GET') return send(405,'text/plain','GET only')
   const path = url.pathname
   const id = path.match(/^\/year\/(\d{1,15})$/)?.[1]
+  const edition=path.match(/^\/edition\/(\d{1,15}(?:[.-][a-zA-Z0-9_-]{1,180})?)$/)?.[1]
+  if(edition){
+    try{return send(200,'application/json',JSON.stringify(await editionData(edition)))}
+    catch{return send(200,'application/json','{}')}
+  }
+  const reader=path.match(/^\/want\/(\d{1,15})$/)?.[1]
+  if(reader){
+    let titles=null
+    try{
+      titles=await readWant(async page=>{
+        if(res.destroyed)throw Error('Cancelled')
+        const url='https://www.goodreads.com/review/list/'+reader+'?shelf=to-read&per_page=100&page='+page
+        return (await get(url)).text()
+      })
+    }catch{}
+    return send(200,'application/json',JSON.stringify({titles}))
+  }
   if(id){
     try{
       const result = await get('https://www.goodreads.com/user/year_in_books/2026/'+id)

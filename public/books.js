@@ -43,8 +43,9 @@ export function parseCSV(source) {
 }
 
 export function stats({books,pages,average}) {
+  books=books.filter(b=>!b.reading)
   const rated = books.filter(b=>b.rating)
-  const best = rated.slice().sort((a,b)=>b.rating-a.rating)[0]
+  const best = rated.filter(b=>b.rating>=4).sort((a,b)=>b.rating-a.rating)[0]
   const counts = new Map()
   for (const {author} of books) if(author) counts.set(author,(counts.get(author)||0)+1)
   const top = [...counts].sort((a,b)=>b[1]-a[1])
@@ -52,4 +53,12 @@ export function stats({books,pages,average}) {
   return {count:books.length, pages:pages??(books.reduce((n,b)=>n+(b.pages||0),0)||null),
     partial: pages==null && books.some(b=>!b.pages), average:average??(rated.length ? rated.reduce((n,b)=>n+b.rating,0)/rated.length : null),
     favorite:best?.title||'', author:author||''}
+}
+
+// Balance the rows so the last Story never has just one leftover book.
+export function storyRows(books){
+  const pages=Math.ceil(books.length/12)
+  return Array.from({length:pages},(_,i)=>books.slice(
+    Math.round(i*books.length/pages),Math.round((i+1)*books.length/pages)
+  ))
 }

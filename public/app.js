@@ -1,32 +1,71 @@
-import {paint,demo,ready,tint,story,statEntries} from './art.js'
-import {profileId,parseCSV,exclusions,stats} from './books.js'
+import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
+import {profileId,parseCSV,exclusions,stats,storyRows} from './books.js'
 import {picks,swapPick} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
-let data, totals, skipped=[], revision=0, page=0, shots=1
+let data, totals, skipped=[], revision=0, page=0, rows=[]
 const small=matchMedia('(max-width:760px)')
+const shelf=$('shelf')
+let pan=null
+shelf.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'||e.button!==0||shelf.scrollWidth<=shelf.clientWidth)return
+  shelf.setPointerCapture(e.pointerId)
+  pan={x:e.clientX,left:shelf.scrollLeft}
+}
+shelf.onpointermove=e=>{if(pan)shelf.scrollLeft=pan.left+pan.x-e.clientX}
+shelf.onlostpointercapture=()=>{pan=null}
+function drawShelf(){
+  const left=shelf.scrollLeft
+  const strip=document.createElement('div')
+  strip.className='strip'
+  // Adjacent tiles keep a single scrolling shelf sharp beyond canvas size limits.
+  const {books}=data
+  for(let i=0;i<books.length;i+=10){
+    const group=books.slice(i,i+10)
+    const canvas=document.createElement('canvas')
+    canvas.setAttribute('role','img')
+    canvas.setAttribute('aria-label',group.map(b=>b.title+(b.reading?' (currently reading)':'')).join(', '))
+    paint(canvas,group,books.length>10)
+    strip.append(canvas)
+  }
+  shelf.replaceChildren(strip)
+  shelf.scrollLeft=left
+  measureShelf()
+}
+function measureShelf(){
+  const scrollable=shelf.scrollWidth>shelf.clientWidth+2
+  shelf.classList.toggle('scrollable',scrollable)
+  shelf.tabIndex=scrollable?0:-1
+}
+new ResizeObserver(measureShelf).observe(shelf)
+function fitStats(){
+  for(const el of $('totals').querySelectorAll('strong')){
+    el.style.fontSize=''
+    const width=el.parentElement.clientWidth
+    if(width>0 && el.scrollWidth>width){
+      const size=parseFloat(getComputedStyle(el).fontSize)
+      el.style.fontSize=Math.max(14,Math.floor(size*width/el.scrollWidth))+'px'
+    }
+  }
+}
+new ResizeObserver(fitStats).observe($('totals'))
+function drawTitle(){
+  const title=$('resultTitle')
+  const prefix=ownerLine(data.name)
+  title.setAttribute('aria-label',(prefix?prefix+' ':'')+'reading wrapped '+'2026')
+  headline(title,data.name)
+}
 function draw(){
   if(!data)return
-  const {books}=data
-  const n=Math.ceil(books.length/(small.matches?9:15)),size=Math.ceil(books.length/n)
-  $('shelf').replaceChildren()
-  for(let i=0;i<n;i++){
-    const group=books.slice(i*size,(i+1)*size), canvas=document.createElement('canvas')
-    canvas.style.maxWidth=Math.min(940,group.length*65+50)+'px'
-    canvas.setAttribute('role','img')
-    canvas.setAttribute('aria-label',group.map(b=>b.title).join(', '))
-    paint(canvas,group)
-    $('shelf').append(canvas)
-  }
-  $('owner').hidden=!!data.demo
-  $('owner').textContent=data.demo?'':data.name?data.name+'’s year in books':'My year in books'
+  drawTitle()
+  drawShelf()
   $('totals').replaceChildren(...statEntries(totals).map(([title,value])=>{
     const box=make('div',title)
     box.append(make('strong',value));return box
   }))
 }
 function drawHome(){
-  const group=small.matches?demo.slice(0,8):demo
+  const group=demo
   $('sample').setAttribute('aria-label',group.map(b=>b.title).join(', '))
   paint($('sample'),group)
 }
@@ -34,15 +73,20 @@ small.onchange=()=>{drawHome();draw()}
 function matches(){
   const blocked=[data.blocked||'',...skipped].join('\n')
   const books=[...data.books,...(data.history||[])]
-  $('matchnote').textContent=data.demo?'':
-    data.checked==='CSV'?'Books from your library CSV are filtered out.':
-    data.checked==='paste'?'Your 2026 books and pasted titles are filtered out.':
-    data.checked||'Only books from 2026 have been excluded.'
+  document.querySelector('.recommend').hidden=false
+  if(data.loading){
+    $('matches').replaceChildren()
+    $('matchnote').textContent='finding books for you…'
+    $('matchnote').hidden=false
+    return
+  }
   const next=picks(books,totals.favorite,blocked)
+  $('matchnote').textContent=''
+  $('matchnote').hidden=true
   const initialBest=next[0]?.title
   $('matches').replaceChildren()
-  $('matchnote').hidden=!$('matchnote').textContent && !!next.length
-  $('filter').hidden=!!data.demo
+  document.querySelector('.recommend').hidden=!next.length && !skipped.length
+  $('filter').hidden=!!data.demo || data.checked==='public' || data.checked==='personal'
   function cardAt(i){
     const b=next[i]
     const card=make('article','')
@@ -72,7 +116,8 @@ function matches(){
   }
   next.forEach((_,i)=>$('matches').append(cardAt(i)))
   if(!next.length){
-    $('matchnote').textContent+=' No more matches for this shelf.'
+    $('matchnote').hidden=false
+    $('matchnote').textContent=''
     if(skipped.length){
       const reset=make('button','Reset skipped books')
       reset.onclick=()=>{skipped=[];matches()};$('matches').append(reset)
@@ -85,7 +130,7 @@ function options(key,items,selected){
   $(key).value=selected
 }
 function buttonText(){
-  $('download').textContent=shots>1?'Save Story '+(page+1)+' of '+shots:'Save Instagram Story'
+  $('download').textContent=rows.length>1?'Save Story '+(page+1)+' of '+rows.length:'save instagram story'
 }
 function show(result){
   revision++
@@ -97,10 +142,14 @@ function show(result){
   options('favorite',data.books.map(b=>b.title),totals.favorite)
   options('author',data.books.map(b=>b.author),totals.author)
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
-  shots=Math.ceil(data.books.length/36);buttonText()
-  $('details').textContent='Missing page counts are excluded.'
+  $('rating').value=String(data.books[0].rating||0)
+  rows=storyRows(data.books);buttonText()
+  $('details').textContent=totals.partial?'missing page counts are excluded.':''
   $('details').hidden=!totals.partial
+  data.loading=!!data.id
+  shelf.scrollLeft=0
   draw();matches();window.scrollTo(0,0)
+  if(data.loading)enrich(data)
   const current=data
   let index=0
   async function worker(){
@@ -108,7 +157,42 @@ function show(result){
       await tint(current.books[index++])
     }
   }
-  if(current.books.some(b=>b.cover))Promise.all(Array.from({length:5},worker)).then(()=>{if(current===data)draw()})
+  if(current.books.some(b=>b.cover))Promise.all(Array.from({length:5},worker)).then(()=>{if(current===data)drawShelf()})
+}
+async function enrich(current){
+  const request=async(path,timeout)=>{
+    try{
+      const r=await fetch(path,{signal:AbortSignal.timeout(timeout)})
+      return r.ok?await r.json():{}
+    }catch{return {}}
+  }
+  const want=request('/want/'+current.id,10500).then(({titles})=>{
+    if(Array.isArray(titles)){
+      current.blocked=[current.blocked||'',...titles].join('\n')
+      current.checked='public'
+    }
+  })
+  const queue=current.books.slice().sort((a,b)=>Number(b.rating>=4)-Number(a.rating>=4))
+  let progress=0
+  async function worker(){
+    while(current===data&&queue.length){
+      const b=queue.shift()
+      if(!b.edition)continue
+      const info=await request('/edition/'+b.edition,8200)
+      if(data!==current)return
+      Object.assign(b,info)
+      if(++progress%10===0)drawShelf()
+    }
+  }
+  const all=Promise.all([worker(),worker(),worker()])
+  await Promise.all([want,Promise.race([all,new Promise(resolve=>setTimeout(resolve,9000))])])
+  if(data!==current)return
+  current.loading=false
+  drawShelf()
+  matches()
+  // Late jacket metadata may refresh artwork, never an already visible pick.
+  await all
+  if(current===data&&progress>9)drawShelf()
 }
 function home(){
   revision++;data=null;$('welcome').hidden=false;$('results').hidden=true
@@ -126,7 +210,7 @@ $('lookup').onsubmit=async e=>{
   if(!id)return fail('Paste a Goodreads profile link like goodreads.com/user/show/123456.')
   $('error').hidden=true
   const job=++revision
-  $('submit').disabled=true;$('submit').firstChild.textContent='Reading…'
+  $('submit').disabled=true;$('submit').firstChild.textContent='reading…'
   try{
     const response=await fetch('/year/'+id,{signal:AbortSignal.timeout(14500)})
     if(!response.ok)throw Error()
@@ -134,13 +218,13 @@ $('lookup').onsubmit=async e=>{
     if(job===revision)show({...result,id})
   }catch{
     if(job===revision)fail('We couldn’t read your public 2026 Year in Books. Check the link or use a library CSV.')
-  }finally{$('submit').disabled=false;$('submit').firstChild.textContent='Unwrap my shelf'}
+  }finally{$('submit').disabled=false;$('submit').firstChild.textContent='unwrap my shelf'}
 }
 document.querySelector('.back').onclick=home
-$('demo').onclick=()=>show({books:demo.map(b=>({...b})),name:'',demo:true})
+$('demo').onclick=()=>show({books:demo.map(b=>({...b})),name:'',demo:true,average:3.47})
 $('help').onclick=()=>$('guide').showModal()
 $('edit').onclick=()=>$('editor').showModal()
-$('filter').onclick=()=>$('exclusion').showModal()
+$('filter').onclick=()=>{$('editor').close();$('exclusion').showModal()}
 for(const el of document.querySelectorAll('.close,.closeDone'))el.onclick=()=>el.closest('dialog').close()
 for(const el of document.querySelectorAll('.upload'))el.onclick=()=>$('csv').click()
 $('apply').onclick=()=>{
@@ -161,11 +245,11 @@ $('csv').onchange=async e=>{
       data.checked='CSV';matches()
     }else show(parseCSV(source))
   }catch(err){
-    if(filtering)$('matchnote').textContent=err.message
+    if(filtering){$('matchnote').hidden=false;$('matchnote').textContent=err.message}
     else {home();fail(err.message)}
   }
 }
-$('name').oninput=()=>{data.name=$('name').value.trim();draw()}
+$('name').oninput=()=>{data.name=$('name').value.trim();drawTitle()}
 for(const field of ['favorite','author'])$(field).onchange=()=>{totals[field]=$(field).value;draw();matches()}
 $('photo').onclick=()=>$('pic').click()
 $('pic').onchange=async e=>{
@@ -178,22 +262,38 @@ $('pic').onchange=async e=>{
     item.photo=img;draw();$('photoNote').textContent='Spine added to '+item.title+'.'
   }catch{$('photoNote').textContent='Choose a vertical PNG, JPEG or WebP photo.'}
 }
-$('chosen').onchange=()=>$('photoNote').textContent='Use a tightly cropped upright photo. It stays in this tab.'
+$('chosen').onchange=()=>{
+  $('rating').value=String(data.books[$('chosen').value].rating||0)
+  $('photoNote').textContent='use a tightly cropped upright photo. it stays in this tab.'
+}
+$('rating').onchange=()=>{
+  data.books[$('chosen').value].rating=Number($('rating').value)
+  const updated=stats(data)
+  totals.average=updated.average
+  if(!totals.favorite && updated.favorite){
+    totals.favorite=updated.favorite
+    $('favorite').value=updated.favorite
+  }
+  if(!totals.author && updated.author){
+    totals.author=updated.author
+    $('author').value=updated.author
+  }
+  draw();matches()
+}
 $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('chosen').onchange()}
 $('download').onclick=async()=>{
-  await document.querySelector('#results h1 img').decode()
-  const size=Math.ceil(data.books.length/shots)
-  const canvas=story(data.books.slice(page*size,(page+1)*size),totals,data.name,page,shots)
+  await ready
+  const canvas=story(rows[page],totals,data.name,page,rows.length)
   const a=$('save')
-  a.download='Reading-Wrapped-2026'+(shots>1?'-'+(page+1):'')+'.png'
+  a.download='Reading-Wrapped-2026'+(rows.length>1?'-'+(page+1):'')+'.png'
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href)
   $('storyImage').src=a.href=URL.createObjectURL(blob)
-  a.textContent=shots===1?'Save PNG':'Save '+(page+1)+' of '+shots
-  $('next').hidden=shots===1
+  a.textContent=rows.length===1?'save png':'Save '+(page+1)+' of '+rows.length
+  $('next').hidden=rows.length===1
   if(!$('preview').open)$('preview').showModal()
 }
-$('next').onclick=()=>{page=(page+1)%shots;buttonText();$('download').onclick()}
+$('next').onclick=()=>{page=(page+1)%rows.length;buttonText();$('download').onclick()}
 await ready
 drawHome()
 if(window.personalShelf)show(window.personalShelf)
