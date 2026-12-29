@@ -1,139 +1,7 @@
-// A small, inspectable reading list. Each line pairs a title with themes
-// and an editorial introduction. No reading history goes to a model.
-const catalogue = `
-Anything You Want|Derek Sivers|business memoir music technology founders creativity|Sivers tells how selling his own CDs became a business.
-How Music Got Free|Stephen Witt|music technology history business media innovation industry|Three unlikely figures upend the record industry.
-Border|Kapka Kassabova|place history travel memoir migration voices|Kassabova follows families across the borders of Bulgaria, Greece and Turkey.
-Let My People Go Surfing|Yvon Chouinard|business memoir nature founders|A climber turns a small gear workshop into Patagonia.
-The Unwomanly Face of War|Svetlana Alexievich|history memoir place voices|Soviet women recount their lives on the front lines.
-The Sound of a Wild Snail Eating|Elisabeth Tova Bailey|nature memoir mind|A tiny companion becomes a reason to pay close attention during a long illness.
-The Door|Magda Szabó|literary family mind identity|A writer tests her housekeeper’s loyalty.
-The Eighth Life|Nino Haratischwili|family place history literary generations memory politics|A Georgian family guards a secret for generations.
-The Return|Hisham Matar|place family memoir history migration|A son returns to Libya in search of the story of his missing father.
-The Idiot|Elif Batuman|literary love campus identity|A freshman learns how easily language, desire and email can lead her astray.
-The Museum of Whales You Will Never See|Kendra Greene|travel place art|Iceland’s tiny museums open onto stories about collecting, memory and belonging.
-The Hearing Trumpet|Leonora Carrington|fantasy literary art|A ninety-year-old uncovers a conspiracy at her retirement home.
-The Employees|Olga Ravn|scifi literary technology ethics voices|Aboard a spaceship, small workplace confessions turn into a question about being human.
-A Psalm for the Wild-Built|Becky Chambers|scifi nature comfort|A tea monk meets a robot with one simple question about human needs.
-The Spear Cuts Through Water|Simon Jimenez|fantasy myth love retelling|Two warriors escort a fugitive god on a journey framed by a family story.
-The Golem and the Jinni|Helene Wecker|fantasy history place migration|Two mythical strangers find each other in immigrant New York.
-The Forgotten Beasts of Eld|Patricia A. McKillip|fantasy myth family|A solitary wizard and her menagerie are pulled into a royal feud.
-The Penelopiad|Margaret Atwood|myth classic literary retelling|Penelope and her maids tell their side of the Odyssey.
-The Blue Castle|L. M. Montgomery|classic love comfort independence|An unexpected diagnosis emboldens a woman to break every family rule.
-Excellent Women|Barbara Pym|classic love literary independence|An observant single woman finds her quiet parish life invaded by intriguing neighbors.
-The Enchanted April|Elizabeth von Arnim|classic travel comfort independence|Four strangers rent a castle in Italy and slowly recover their appetite for life.
-The Remains of the Day|Kazuo Ishiguro|classic history literary love|An English butler looks back on what duty has cost him.
-The Safekeep|Yael van der Wouden|history love mystery|A visitor disturbs the careful order of a Dutch house after the war.
-The Wedding People|Alison Espach|love comfort literary|A lone hotel guest becomes an unlikely confidante to a bride.
-Seven Days in June|Tia Williams|love art|Two novelists with a shared past get a second chance in Brooklyn.
-The Flatshare|Beth O’Leary|love comfort|Two strangers share a bed on opposite schedules and get to know each other through notes.
-Piranesi|Susanna Clarke|fantasy mystery literary|A man catalogues a flooded labyrinth while the story of his own past unravels.
-If We Were Villains|M. L. Rio|campus mystery art obsession|A group of Shakespeare students carry their stage rivalries into real life.
-The Likeness|Tana French|campus mystery mind obsession|An undercover detective steps into the life of a murdered double.
-The Devotion of Suspect X|Keigo Higashino|mystery science|A mathematician constructs an alibi that turns a murder case inside out.
-The City & the City|China Miéville|mystery scifi place|A detective follows a murder across two cities sharing the same streets.
-The Last House on Needless Street|Catriona Ward|horror mystery mind|Conflicting voices circle the disappearance of a child.
-Our Wives Under the Sea|Julia Armfield|horror love grief|A deep-sea mission ends, but the woman who comes home is changing.
-Annihilation|Jeff VanderMeer|scifi horror nature|A biologist documents a landscape where the usual rules have stopped working.
-The Mountain in the Sea|Ray Nayler|scifi nature technology ethics|An octopus discovery forces a reconsideration of language and intelligence.
-The Making of the Atomic Bomb|Richard Rhodes|science history technology|Physicists race to turn a discovery into a weapon.
-The Dream Machine|M. Mitchell Waldrop|technology history science innovation|Early computer scientists imagine a machine for every desk.
-The Soul of a New Machine|Tracy Kidder|technology business innovation|Engineers race to build a new computer.
-Small Giants|Bo Burlingham|business psychology founders|Fourteen companies choose independence over growth.
-The Art of Gathering|Priya Parker|psychology business comfort|Parker shows how to bring strangers together.
-The Scout Mindset|Julia Galef|mind psychology science|Galef shows how to spot flaws in your own reasoning.
-The Man Who Mistook His Wife for a Hat|Oliver Sacks|mind science memoir|Clinical encounters become portraits of identity, perception and adaptation.
-The Year of Magical Thinking|Joan Didion|grief memoir literary|A writer watches her mind invent new rules after a sudden loss.
-H Is for Hawk|Helen Macdonald|grief memoir nature|Training a goshawk becomes a way to live alongside grief.
-The Lonely City|Olivia Laing|art memoir place|A solitary spell in New York leads to the private lives of its artists.
-Ways of Hearing|Damon Krukowski|music technology art media|Krukowski explores how digital sound changed listening.
-A Visit from the Goon Squad|Jennifer Egan|music family literary voices creativity|Interlocking stories track the lives of musicians and their friends across decades.
-The Art of Memoir|Mary Karr|art memoir creativity|A writer reveals the decisions behind a persuasive personal story.
-The Rings of Saturn|W. G. Sebald|travel history literary|A walk along the English coast opens into a wandering history of the world.
-The Book of Delights|Ross Gay|comfort nature literary|Short essays find unexpected pleasure in ordinary encounters.
-Bluets|Maggie Nelson|poetry grief art|Fragments on the color blue accumulate into a portrait of loss and longing.
-The Wild Iris|Louise Glück|poetry nature grief|A garden speaks in many voices across a season of renewal.
-On a Sunbeam|Tillie Walden|graphic scifi love|A restoration crew travels through space while one member searches for a lost love.
-The Best We Could Do|Thi Bui|graphic memoir family history migration generations|A daughter draws her family’s journey from Vietnam and her own path into parenthood.
-Dancing Bears|Witold Szabłowski|history place voices|A reporter follows lives uprooted by the end of communism.
-The Great Sea|David Abulafia|history place travel|Merchants and migrants shape the Mediterranean over centuries.
-The Greeks|Roderick Beaton|history place|Beaton follows Greek culture across borders and millennia.
-The Time of the Doves|Mercè Rodoreda|history family literary|A Barcelona shop assistant tries to keep her family alive through war.
-The Street of Crocodiles|Bruno Schulz|literary family place|A boy’s memories turn his hometown into a strange dreamscape.
-The Island of Sea Women|Lisa See|family history place generations|Two divers on Jeju Island grow apart as war reshapes their home.
-The Vanishing Half|Brit Bennett|literary family generations identity|Twin sisters leave one town and choose different identities.
-Exit West|Mohsin Hamid|literary migration love|Two lovers flee a civil war through mysterious doors.
-The Buddha in the Attic|Julie Otsuka|migration literary voices history|Japanese women cross the Pacific to meet husbands they barely know.
-In Other Words|Jhumpa Lahiri|memoir migration identity art|Lahiri starts writing in Italian and rethinks what it means to belong.
-The Ungrateful Refugee|Dina Nayeri|migration voices memoir|Nayeri interweaves her own escape from Iran with other refugees’ accounts.
-A Ghost in the Throat|Doireann Ní Ghríofa|literary memoir poetry grief|A young mother retraces the life of an Irish poet.
-The Cost of Living|Deborah Levy|memoir art grief|Levy rebuilds her writing life after the end of a marriage.
-A Swim in a Pond in the Rain|George Saunders|art literary|Saunders opens up seven Russian stories to see how they work.
-The Long Way to a Small, Angry Planet|Becky Chambers|scifi comfort family|A spaceship crew becomes an unlikely family on a long voyage.
-The Song of the Cell|Siddhartha Mukherjee|science history|A physician traces how cell research transformed medicine.
-The Alignment Problem|Brian Christian|technology ethics science|Christian asks what machines learn from our choices and mistakes.
-Uncanny Valley|Anna Wiener|technology memoir business|A young publishing assistant joins a Silicon Valley startup.
-The Innovators|Walter Isaacson|technology history creativity|Collaborators turn early computing experiments into the digital world.
-The Idea Factory|Jon Gertner|technology business innovation history|Scientists at Bell Labs invent the foundations of modern communications.
-The Master Switch|Tim Wu|technology business history media industry politics|Wu follows the rise of monopolies in communications.
-The Song Machine|John Seabrook|music media business creativity industry|Seabrook goes inside the studios that manufacture pop hits.
-Meet Me in the Bathroom|Lizzy Goodman|music voices art|Musicians recall the revival of New York rock in the early 2000s.
-This Is What It Sounds Like|Susan Rogers and Ogi Ogas|music mind science|A record producer explores why certain songs feel made for us.
-The Creative Habit|Twyla Tharp|creativity art memoir|A choreographer shares the routines behind her work.
-The Boys in the Boat|Daniel James Brown|sports history|Nine rowers from Washington compete at the 1936 Olympics.
-Open|Andre Agassi|sports memoir identity|A tennis champion explains why he hated the game he mastered.
-A Watermelon, a Fish and a Bible|Christy Lefteri|history family place|A woman searches for her son during the invasion of Cyprus.
-The Charioteer|Mary Renault|love history literary|A wounded soldier falls for an orderly during World War II.
-The Night Watchman|Louise Erdrich|family history place|A factory worker fights a government plan to dissolve his tribe.
-Bitter Orange|Claire Fuller|mystery literary|A researcher becomes absorbed in a couple living downstairs.
-The Essex Serpent|Sarah Perry|history mystery nature|A widow investigates rumors of a creature in the marshes.
-The Rest Is Noise|Alex Ross|music history politics art culture|Ross follows twentieth-century composers through revolutions, exile and war.
-The Orientalist|Tom Reiss|history empire migration identity place investigation|A biographer follows a writer from Baku through a maze of invented identities.
-The Fall of the Ottomans|Eugene Rogan|history empire politics place|Rogan traces how the First World War remade the Middle East.
-The Black Sea|Neal Ascherson|travel history place empire migration|A journey around the Black Sea uncovers centuries of trade and displacement.
-The Return of a King|William Dalrymple|history empire politics|Afghan accounts recast Britain’s disastrous invasion of Afghanistan.
-The Books of Jacob|Olga Tokarczuk|literary history voices empire identity|A religious leader crosses borders and faiths in eighteenth-century Europe.
-The Map of Salt and Stars|Zeyn Joukhadar|literary migration family place travel|Two journeys across the Middle East echo each other eight centuries apart.
-A Strangeness in My Mind|Orhan Pamuk|literary place history cities family memory|An Istanbul street vendor watches his city change over four decades.
-The Great Believers|Rebecca Makkai|literary grief family generations art|The lives of friends in Chicago’s art scene reverberate across decades.
-The Archive of Alternate Endings|Lindsey Drager|literary generations family memory|A recurring comet links siblings and stories across centuries.
-The Hare with Amber Eyes|Edmund de Waal|memoir art history memory generations family|A collection of miniature sculptures leads a potter through his family’s scattered history.
-The Piano Shop on the Left Bank|Thad Carhart|music memoir art creativity cities|A Paris piano repair shop draws an adult beginner back to music.
-Major Labels|Kelefa Sanneh|music business culture media history|Seven genres tell the story of how listeners form musical tribes.
-Perfecting Sound Forever|Greg Milner|music technology history innovation media|Milner follows the engineers who changed what a recording could sound like.
-The Sound of the City|Charlie Gillett|music history industry culture|A history of rock and roll follows the independent labels that shaped it.
-The Creative Gene|Hideo Kojima|creativity art technology memoir culture|A game designer revisits the books and films that shaped his worlds.
-Creativity, Inc.|Ed Catmull|business founders art creativity technology memoir|A Pixar cofounder describes how his team made unfinished ideas safe to share.
-The Everything Store|Brad Stone|technology business founders investigation industry|Stone investigates how Amazon grew from an online bookstore into a retail empire.
-The Box|Marc Levinson|business history innovation industry|A shipping container transforms ports, factories and the price of moving goods.
-The Power Broker|Robert Caro|cities history politics investigation place|Robert Moses reshapes New York without winning public office.
-Chip War|Chris Miller|technology industry history politics business|The struggle to manufacture tiny chips redraws global power.
-The Warmth of Other Suns|Isabel Wilkerson|history migration voices identity cities|Three people leave the American South and build new lives far from home.
-The Spirit Catches You and You Fall Down|Anne Fadiman|migration family science ethics identity|A child’s illness brings a Hmong family and an American hospital into conflict.
-The Gene|Siddhartha Mukherjee|science history family ethics|A physician traces heredity through his family and the history of genetics.
-The Dispossessed|Ursula K. Le Guin|scifi politics ethics science|A physicist leaves an anarchist moon to visit its wealthy neighboring planet.
-Kindred|Octavia E. Butler|scifi history family generations|A writer is pulled into the past to save an ancestor who enslaves others.
-A Memory Called Empire|Arkady Martine|scifi empire politics mystery identity|An ambassador investigates her predecessor’s death inside an empire she admires.
-The Goblin Emperor|Katherine Addison|fantasy politics comfort identity|A neglected son unexpectedly inherits a throne and a hostile court.
-The Adventures of Amina al-Sirafi|Shannon Chakraborty|fantasy myth travel history|A retired pirate returns to the Indian Ocean for one dangerous rescue.
-The Tainted Cup|Robert Jackson Bennett|fantasy mystery investigation nature|A detective investigates a murder by a tree in an empire besieged by leviathans.
-The Haunting of Hill House|Shirley Jackson|horror mind mystery|A lonely woman joins a small team investigating an unsettling old house.
-The Appeal|Janice Hallett|mystery voices investigation|Emails from a theater group hold the clues to a murder.
-The Talented Mr. Ripley|Patricia Highsmith|mystery obsession identity classic|A young American in Italy grows dangerously attached to someone else’s life.
-Possession|A. S. Byatt|literary love campus obsession poetry mystery|Two scholars uncover a secret correspondence between Victorian poets.
-The Transit of Venus|Shirley Hazzard|literary love family history|Two Australian sisters navigate the long consequences of love in postwar England.
-Writers & Lovers|Lily King|literary grief love creativity|A waitress tries to finish her first novel while mourning her mother.
-The Friend|Sigrid Nunez|literary grief art nature|A writer inherits a Great Dane after a friend’s death.
-The Faraway Nearby|Rebecca Solnit|memoir grief memory creativity family|A harvest of apricots prompts reflections on a mother’s fading memory.
-The Anthropocene Reviewed|John Green|memoir science culture nature|Green reviews everyday fragments of human life on a five-star scale.
-The End of Everything|Katie Mack|science|A cosmologist explores five ways the universe might end.
-An Immense World|Ed Yong|nature science mind|A tour of animal senses reveals worlds humans cannot perceive.
-The Argonauts|Maggie Nelson|memoir identity family independence|Nelson writes about language, intimacy and the family she builds.
-`.trim().split('\n').map(row=>{
-  const [title,author,topics,copy]=row.split('|')
-  return {title,author,tags:topics.split(' '),copy}
-})
+import {catalogue} from './catalogue.js'
 const themes={
+  food:'food|food writing|recipes|cookbook|culinary|cooking|cuisine|restaurant|yemek|mutfak|kochen',
+  ecology:'ecology|climate|conservation|environment|environmental|biodiversity|extinction|iklim|ekoloji|umwelt',
   empire:'empires|ottoman|osmanlı|colonialism|imperialism|colonial|postcolonial|imperium',
   culture:'pop culture|cultural criticism|cultural history|popular culture|kültür',
   politics:'politics|government|political science|political|geopolitics|democracy|demokrasi|siyaset|politik',
@@ -182,7 +50,28 @@ const themes={
   poetry:'poem|poetry|şiir|mary oliver|rupi kaur|rumi|louise gluck'
 }
 export const normalize=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-const aliases={'the rest is noise':['gerisi gurultu'],'the fall of the ottomans':['osmanlinin cokusu'],'a strangeness in my mind':['kafamda bir tuhaflik'],'the dispossessed':['mulksuzler'],'the door':['az ajto','kapi'],'the idiot':['budala'],'the return':['donus'],'border':['sinir'],'the eighth life':['das achte leben'],'the remains of the day':['gunden kalanlar'],'the penelopiad':['penelopeia'],'the employees':['ansatte'],'the year of magical thinking':['sihirli dusunme yili'],'how music got free':['muzik nasil bedava oldu']}
+const aliases={
+  'madonna in a fur coat':['kurk mantolu madonna','die madonna im pelzmantel'],
+  'the time regulation institute':['saatleri ayarlama enstitusu'],
+  'the disconnected':['tutunamayanlar'],'a mind at peace':['huzur'],
+  'the museum of innocence':['masumiyet muzesi','das museum der unschuld'],
+  'my name is red':['benim adim kirmizi','rot ist mein name'],
+  'the white castle':['beyaz kale'],'memed my hawk':['ince memed'],
+  'motherland hotel':['anayurt oteli'],'the name of the rose':['gulun adi','der name der rose','il nome della rosa'],
+  'the royal game':['schachnovelle','satranc','chess story'],
+  'the world of yesterday':['die welt von gestern','dunun dunyasi'],
+  'the lost honor of katharina blum':['die verlorene ehre der katharina blum'],
+  'the radetzky march':['radetzkymarsch'],'a whole life':['ein ganzes leben'],
+  'the left hand of darkness':['karanligin sol eli'],'the summer book':['yaz kitabi'],
+  'the vegetarian':['vejetaryen','die vegetarierin'],'the bell jar':['sirca fanus'],
+  'the house of the spirits':['la casa de los espiritus','ruhlar evi','das geisterhaus'],
+  'maus':['the complete maus'],'the age of innocence':['masumiyet cagi'],
+  'the invention of morel':['la invencion de morel','morelin bulusu'],
+  'the feast of the goat':['la fiesta del chivo'],'invisible cities':['le citta invisibili','gorunmez kentler'],
+  'the blind assassin':['kor suikastci'],'the silk roads':['ipek yollari'],
+  'the song of the cell':['hucrenin sarkisi'],
+  'the shadow king':['der schattenkonig'],
+  'the rest is noise':['gerisi gurultu'],'the fall of the ottomans':['osmanlinin cokusu'],'a strangeness in my mind':['kafamda bir tuhaflik'],'the dispossessed':['mulksuzler'],'the door':['az ajto','kapi'],'the idiot':['budala'],'the return':['donus'],'border':['sinir'],'the eighth life':['das achte leben'],'the remains of the day':['gunden kalanlar'],'the penelopiad':['penelopeia'],'the employees':['ansatte'],'the year of magical thinking':['sihirli dusunme yili'],'how music got free':['muzik nasil bedava oldu']}
 
 // Book-level editorial tags cover editions with a short title and no synopsis.
 const profiles={
@@ -233,7 +122,8 @@ const profiles={
   'the seven husbands of evelyn hugo':'literary love art','1984':'scifi literary',
   'the hobbit':'fantasy travel','the house of the spirits':'generations family literary history'
 }
-const topics={
+export const topics={
+  food:'food writing',ecology:'our changing environment',
   empire:'the legacies of empires',culture:'cultural history',politics:'political change',
   memory:'personal memory',cities:'city life',investigation:'investigative reporting',industry:'how industries change',
   business:'business stories',technology:'technology',music:'music',memoir:'memoirs',
@@ -279,11 +169,16 @@ function lookup(text,dict){
 export function extractTopics(genres,description){
   return [...new Set([...lookup(genres.join(' '),genreMap),...lookup(description,clueMap)])]
 }
-const titleKey=title=>normalize(title.split(':')[0].split(' (')[0])
+const originals=new Map(Object.entries(aliases).flatMap(([title,translations])=>translations.map(t=>[t,title])))
+const titleKey=title=>{
+  const key=normalize(title.split(':')[0].split(' (')[0])
+  return originals.get(key)||key
+}
 const byTitle=new Map(catalogue.map(book=>[titleKey(book.title),book]))
 export function catalogueSummary(book){
   const key=titleKey(book.title)
-  return catalogue.find(b=>titleKey(b.title)===key&&normalize(b.author)===normalize(book.author))?.copy
+  const match=byTitle.get(key)
+  return match&&normalize(match.author)===normalize(book.author)?match.copy:undefined
 }
 function tagsFor(b){
   const key=titleKey(b.title)
@@ -408,7 +303,7 @@ function best(profile,blocked,placed){
     const fit=focused?1:1-.78*profile.genreShare
     const secondary=first.shared.length===1&&first.source.tags.length>1&&first.shared[0]!==first.source.tags[0]
     const depth=secondary&&!bridge ? .62 : 1
-    const relevance=(first.match+.55*coverage+.52*(bridge?.match||0))*fit*depth
+    const relevance=(first.match+.55*coverage+.72*(bridge?.match||0))*fit*depth
     if(relevance<=0)continue
     const similarity=Math.max(0,...placed.map(p=>cosine(book.tags,p.tags,book.tags.filter(t=>p.tags.includes(t)))))
     const sameAuthor=placed.some(p=>p.author===book.author)

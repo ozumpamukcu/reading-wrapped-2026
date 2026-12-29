@@ -1,4 +1,4 @@
-import {paint,demo,ready,tint,story,statEntries,headline,ownerLine} from './art.js'
+import {paint,demo,ready,tint,coverImage,story,statEntries,headline,ownerLine} from './art.js'
 import {profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
 import {picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
@@ -23,6 +23,25 @@ detail.onclick=e=>{
   const r=detail.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)detail.close()
 }
+function coverSources(book){
+  if(location.protocol==='file:'&&demo.includes(book))return new Set()
+  const sample=location.protocol==='file:'?null:demo.find(b=>b.id===book.id)?.cover
+  return new Set([book.editionCover,sample,book.cover].filter(Boolean))
+}
+function warmCover(book,priority){
+  if(!priority&&navigator.connection?.saveData)return
+  const [url]=coverSources(book)
+  if(url)coverImage(url,priority)
+}
+// Only prepare jackets near the viewport. Do not request edition pages on hover.
+const visibleSpines=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(isIntersecting){
+      target.warm()
+      visibleSpines.unobserve(target)
+    }
+  }
+},{rootMargin:'0px 100px'})
 let detailVersion=0
 async function showBook(book,base){
   const version=++detailVersion
@@ -46,17 +65,14 @@ async function showBook(book,base){
   // A closed or replaced dialog must ignore late image and metadata responses.
   const current=()=>detail.open&&version===detailVersion
   async function loadCover(){
-    const sampleCover=location.protocol==='file:'?null:sampleBook?.cover
-    const sources=new Set([book.editionCover,sampleCover,book.cover].filter(Boolean))
+    const sources=coverSources(book)
     // Look up an alternative edition image only if the existing images fail.
     for(const src of [...sources,null]){
       if(!current())return
       const url=src||(await requestEdition(book)).editionCover
       if(!current()||!url||(!src&&sources.has(url)))return
-      const img=new Image()
-      img.alt=''
-      img.src=url
-      try{await img.decode()}catch{continue}
+      const img=await coverImage(url,'high')
+      if(!img)continue
       if(current())jacket.replaceChildren(img)
       return
     }
@@ -88,10 +104,14 @@ function interactiveRow(row,canvas,books,tile=false,lean=true){
       button.style.transformOrigin='top left'
       button.style.transform='rotate('+turn+'rad)'
     }
+    button.warm=()=>warmCover(book)
+    button.onpointerenter=button.onfocus=()=>warmCover(book,'high')
     button.onclick=()=>showBook(book,base)
     return button
   })
+  row.querySelectorAll('.spine').forEach(b=>visibleSpines.unobserve(b))
   row.replaceChildren(canvas,...buttons)
+  buttons.forEach(b=>visibleSpines.observe(b))
 }
 let pan=null
 shelf.onpointerdown=e=>{
@@ -127,6 +147,7 @@ function drawShelf(){
     interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10,books.length>1&&i+10>=books.length)
     strip.append(row)
   }
+  shelf.querySelectorAll('.spine').forEach(b=>visibleSpines.unobserve(b))
   shelf.replaceChildren(strip)
   shelf.scrollLeft=left
   if(active>=0)shelf.querySelectorAll('.spine')[active]?.focus({preventScroll:true})
@@ -159,6 +180,9 @@ function draw(){
   if(!data)return
   drawTitle()
   drawShelf()
+  drawTotals()
+}
+function drawTotals(){
   $('totals').replaceChildren(...statEntries(totals).map(([title,value])=>{
     const box=make('div',title)
     box.append(make('strong',value));return box
@@ -280,7 +304,14 @@ async function enrich(current){
       if(!b.edition)continue
       const info=await requestEdition(b)
       if(data!==current)return
+      if(b.pages)delete info.pages
       Object.assign(b,info)
+      if(current.source&&totals.partial&&info.pages){
+        const {pages,partial}=stats(current)
+        Object.assign(totals,{pages,partial})
+        $('details').hidden=!partial
+        drawTotals()
+      }
       if(++progress%10===0)drawShelf()
     }
   }
@@ -475,5 +506,7 @@ async function previewStory(){
   $('storyImage').src=a.href=URL.createObjectURL(blob)
   if(!$('preview').open)$('preview').showModal()
 }
+// Start while lettering and the shelf canvas are being prepared.
+if(!$('welcome').hidden)demo.forEach(b=>warmCover(b))
 await ready
 drawHome()

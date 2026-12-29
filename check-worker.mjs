@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const check=(path,init)=>worker.fetch(new Request('https://example.org'+path,init))
 const home=await check('/')
 assert.match(await home.text(),/reading wrapped 2026/)
-for(const name of ['app.js','books.js','picks.js','art.js','style.css','title.svg','favicon.svg','fonts.css']){
+for(const name of ['app.js','books.js','picks.js','catalogue.js','art.js','style.css','title.svg','favicon.svg','fonts.css']){
   const res=await check('/'+name)
   assert.equal(res.status,200,name)
   const text=await res.text()

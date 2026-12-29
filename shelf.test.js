@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readYear,readWant,editionSignals,editionCover,shortDescription} from './goodreads.js'
 import {profileId,parseCSV,stats,exclusions,storyBooks,includeLibrary} from './public/books.js'
-import {picks,swapPick,extractTopics,catalogueSummary} from './public/picks.js'
+import {catalogue} from './public/catalogue.js'
+import {picks,swapPick,extractTopics,catalogueSummary,normalize,topics} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
   for(const u of ['https://www.goodreads.com/user/show/123?ref=nav_profile_l','goodreads.com/user/show/123-name','https://goodreads.com/user/year_in_books/2026/123','https://m.goodreads.com/review/list/123?shelf=read']) assert.equal(profileId(u),'123')
@@ -69,8 +70,9 @@ test('skipping replaces just the chosen slot, including on repeated clicks',()=>
 test('exhausting a topic keeps the current cards intact',()=>{
  const books=[{title:'abc',shelves:'graphic',rating:5}]
  const current=picks(books,''),before=current.slice()
- assert.ok(current.length>0)
- assert.equal(swapPick(current,0,books,'','',[]),false)
+ assert.equal(current.length,3)
+ const blocked=catalogue.filter(b=>!current.some(p=>p.title===b.title)).map(b=>b.title).join('\n')
+ assert.equal(swapPick(current,0,books,'',blocked,[]),false)
  assert.deepEqual(current,before)
 })
 
@@ -213,4 +215,69 @@ test('repeated shelf entries do not inflate taste and low ratings do not become 
  assert.deepEqual(picks([book,book,book],''),picks([book],''))
  const rated=picks([book,{title:'Shoe Dog',rating:1},{title:'Normal People',rating:0}],'Normal People')
  assert.ok(rated.every(b=>b.source==='how music works'))
+})
+
+test('catalogue entries have unique titles, supported themes and concise blurbs',()=>{
+  assert.ok(catalogue.length>=450)
+  assert.equal(new Set(catalogue.map(b=>normalize(b.title))).size,catalogue.length)
+  for(const book of catalogue){
+    assert.ok(book.title&&book.author&&book.copy.endsWith('.')&&book.copy.length<=140,book.title)
+    assert.ok(book.tags.every(tag=>Object.hasOwn(topics,tag)),book.title)
+  }
+})
+test('a translated title contributes taste and blocks the same book in English',()=>{
+  const translated=[{title:'Kürk Mantolu Madonna',author:'Sabahattin Ali',rating:5}]
+  const results=picks(translated,'')
+  assert.ok(results.length)
+  assert.ok(results.every(b=>b.title!=='Madonna in a Fur Coat'))
+  assert.equal(catalogueSummary(translated[0]),catalogueSummary({title:'Madonna in a Fur Coat',author:'Sabahattin Ali'}))
+})
+
+test('annual sign-in falls back to a dated public Read shelf without following login',async t=>{
+ const {serve}=await import('./api.js')
+ const row=(id,year)=>`<tr id="review_${id}"><td class="field title"><a href="/book/show/${id}-example">Test &amp; more</a></td>
+ <td class="field author"><a href="/author/show/9">Writer, A.</a></td>
+ <td class="field num_pages">1,024 pp</td><td class="field date_read">${year}</td>
+ <td class="field date_added">2026</td><td class="field rating">${'<span class="readOnlyStar full"></span>'.repeat(4)}</td></tr>`
+ const start="<h1>Lee’s Read books (3)</h1>"
+ const mock=t.mock.method(globalThis,'fetch',async url=>{
+   if(url.includes('/year_in_books/'))return Response.redirect('https://www.goodreads.com/user/sign_in',302)
+   assert.ok(url.includes('/review/list/123?shelf=read&sort=date_read&order=d'))
+   return new Response(start+(url.endsWith('page=1')?row(1,'Oct 2026'):row(2,'2025')+row(3,'')))
+ })
+ const result=await serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+ assert.equal(result.headers.get('cache-control'),'no-store')
+ const body=await result.json()
+ assert.equal(body.source,'read')
+ assert.equal(body.books.length,1)
+ assert.equal(body.books[0].author,'A. Writer')
+ assert.equal(stats(body).pages,1024)
+ assert.equal(stats(body).average,4)
+ assert.equal(mock.mock.callCount(),3)
+})
+test('challenge import requires a matching year link and a complete list',async t=>{
+ const {serve}=await import('./api.js')
+ const query=()=>serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+ let count=2
+ t.mock.method(globalThis,'fetch',async url=>{
+   if(url.includes('/user/show/'))return new Response('<a href="/user_challenges/88">2025 reading challenge</a><a href="/user_challenges/99">2026 reading challenge</a>')
+   if(url.endsWith('/user_challenges/99'))return new Response(`<title>Lee’s 2026 Reading Challenge</title>Lee has read ${count} of 12 books <a href="/book/show/321"><img alt="Example by Writer"></a>`)
+   return Response.redirect('https://www.goodreads.com/user/sign_in',302)
+ })
+ const partial=await (await query()).json()
+ assert.equal(partial.reason,'year_signin')
+ assert.equal(partial.challenge,'incomplete')
+ count=1
+ const complete=await (await query()).json()
+ assert.equal(complete.source,'challenge')
+ assert.equal(complete.books[0].title,'Example')
+ assert.equal(stats(complete).average,null)
+})
+test('only successful edition images get a private browser cache',async t=>{
+ const {serve}=await import('./api.js')
+ const mock=t.mock.method(globalThis,'fetch',async()=>new Response('image'))
+ const query=()=>serve(new Request('https://example.org/cover/999i/123.jpg'))
+ assert.equal((await query()).headers.get('cache-control'),'private, max-age=86400')
+ mock.mock.mockImplementation(async()=>new Response('',{status:404}))
+ assert.equal((await query()).headers.get('cache-control'),'no-store')
 })

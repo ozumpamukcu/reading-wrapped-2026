@@ -68,8 +68,8 @@ h1,#results h1{width:100%}
 }
 #preview{padding:15px 22px;width:min(96vw,490px);max-height:96svh}
 #storyImage{display:block;width:min(100%,39vh);margin:auto;border:1px solid #dddddd;border-radius:7px}
-#preview .controls{flex-direction:row;gap:15px;margin-top:14px}
-#preview .cta{padding:10px 22px;text-decoration:none}
+#preview .controls{flex-direction:row;justify-content:center;gap:22px;margin:18px auto 0}
+#preview .cta{margin:0;padding:10px 22px;text-decoration:none}
 #preview .close{top:4px;right:9px;font-size:24px}
 #preview .note{text-align:center;margin:11px 0 0;font-size:12px}
 #matches{max-width:750px;margin:58px auto 36px;text-align:left;display:grid;grid-auto-rows:1fr;gap:36px}
@@ -155,7 +155,7 @@ body,button,input,input::placeholder,textarea,textarea::placeholder,select,optio
 @media(max-width:480px){
  #storyPicker{padding:30px 16px 18px}
  #preview .cta{padding:10px 15px;font-size:16px}
- #preview .controls{gap:10px;font-size:15px;flex-wrap:wrap}
+ #preview .controls{gap:16px;font-size:15px;flex-wrap:wrap}
 }
 #copyYear{width:min(100%,520px);padding:0 10px;margin:0 auto}
 #copyYear p{font-size:15px;line-height:1.45;text-wrap:pretty}

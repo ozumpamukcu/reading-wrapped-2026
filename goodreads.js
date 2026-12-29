@@ -102,3 +102,72 @@ export async function readWant(getPage){
   }
   return null
 }
+
+// A public Read shelf is independent of the annual summary. Use finish dates
+// only, and stop once the newest-first list reaches a previous year.
+const plain=html=>decode((html||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim()
+function shelfBook(row){
+  const fields={}
+  for(const [,classes,html] of row.matchAll(/<td\b[^>]*class=["']([^"']*)["'][^>]*>([\s\S]*?)<\/td>/gi)){
+    const key=classes.split(/\s+/).find(c=>['title','author','num_pages','date_read','rating','cover'].includes(c))
+    if(key)fields[key]=html
+  }
+  const link=fields.title?.match(/<a\b[^>]*href=["']\/book\/show\/(\d{1,15}(?:[.-][\w-]{1,180})?)(?:\?[^"']*)?["'][^>]*>([\s\S]*?)<\/a>/i)
+  if(!link||!plain(link[2])||fields.date_read==null)return
+  const year=Number(plain(fields.date_read).match(/\b(?:19|20)\d{2}\b/)?.[0])||0
+  const author=plain(fields.author?.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i)?.[1]).replace(/^([^,]+),\s*(.+)$/,'$2 $1')
+  const rating=Math.min(5,(fields.rating?.match(/class=["']readOnlyStar full["']/g)||[]).length)
+  const pages=Number(plain(fields.num_pages).match(/[\d,]+/)?.[0].replaceAll(',',''))||0
+  const path=fields.cover?.match(/\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)["']/i)?.[1]
+  return {year,book:{id:link[1].match(/^\d+/)[0],edition:link[1],title:plain(link[2]),author,rating,pages,cover:path?'/cover/'+path:undefined}}
+}
+export async function readFinished(getPage){
+  const books=[],seen=new Set()
+  let total,name,prior=Infinity
+  for(let page=1;page<=10;page++){
+    const html=await getPage(page)
+    const heading=plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1])
+    const match=heading.match(/^(.*?)(?:’s|'s)\s+['“"]?read['”"]?(?: books)?\s*\(([\d,]+)\)/i)
+    if(!match)return
+    const count=Number(match[2].replaceAll(',',''))
+    if(page>1&&(total!==count||name!==match[1]))return
+    total=count
+    name=match[1]
+    const rows=[...html.matchAll(/<tr\b[^>]*\bid=["']review_(\d+)["'][^>]*>([\s\S]*?)<\/tr>/gi)]
+    if(!rows.length)return
+    for(const [,key,row] of rows){
+      const item=shelfBook(row)
+      if(!item||seen.has(key)||item.year>prior)return
+      seen.add(key)
+      if(!item.year)continue
+      prior=item.year
+      if(item.year===2026)books.push(item.book)
+    }
+    if(seen.size>total)return
+    if(seen.size===total||prior<2026)return books.length?{name,books,source:'read'}:undefined
+  }
+}
+
+// Use only a 2026 link provided by this reader's public profile. The challenge
+// ID is independent of the reader ID, and progress alone is insufficient.
+export function challengeId(html){
+  for(const [,id,label] of html.matchAll(/<a\b[^>]*href=["'](?:https:\/\/www\.goodreads\.com)?\/user_challenges\/(\d{1,15})(?:[.-][\w-]+)?(?:\?[^"']*)?["'][^>]*>([\s\S]*?)<\/a>/gi)){
+    if(/\b2026 reading challenge\b/i.test(plain(label)))return id
+  }
+}
+export function challengeBooks(html){
+  const heading=plain(html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1])
+  const name=heading.match(/^(.+?)(?:’s|'s) 2026 reading challenge\b/i)?.[1]
+  const count=Number(plain(html).match(/\b(?:has read |read )?([\d,]+) (?:of [\d,]+ )?books read\b|\bhas read ([\d,]+) (?:of [\d,]+ )?books\b/i)?.slice(1).find(Boolean)?.replaceAll(',',''))
+  if(!name||!count)return
+  const books=new Map()
+  for(const [,edition,img] of html.matchAll(/<a\b[^>]*href=["']\/book\/show\/(\d{1,15}(?:[.-][\w-]{1,180})?)(?:\?[^"']*)?["'][^>]*>\s*(<img\b[^>]*>)/gi)){
+    const label=decode(img.match(/\balt="([^"]+)"/)?.[1]||'')
+    const cut=label.lastIndexOf(' by ')
+    if(cut<1)return
+    const id=edition.match(/^\d+/)[0]
+    const path=img.match(/\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)["']/i)?.[1]
+    books.set(id,{id,edition,title:label.slice(0,cut),author:label.slice(cut+4),cover:path?'/cover/'+path:undefined})
+  }
+  if(books.size===count)return {name,books:[...books.values()],source:'challenge'}
+}

@@ -566,12 +566,32 @@ export function paint(canvas,books,tile=false,lean=books.length>1){
   if(!books.some(b=>b.photo))inkTexture(c,scale)
   return bounds
 }
+// Share in-flight downloads and decoded covers between the shelf and dialog.
+// Bound retained images on large shelves and allow retry after an error.
+const covers=new Map()
+export function coverImage(url,priority='low'){
+  let entry=covers.get(url)
+  if(entry)covers.delete(url)
+  else{
+    const img=new Image()
+    img.alt=''
+    img.fetchPriority=priority
+    img.src=url
+    entry={img,ready:img.decode().then(()=>img,()=>{
+      if(covers.get(url)===entry)covers.delete(url)
+      return null
+    })}
+  }
+  if(priority==='high')entry.img.fetchPriority='high'
+  covers.set(url,entry)
+  if(covers.size>24)covers.delete(covers.keys().next().value)
+  return entry.ready
+}
 export async function tint(b){
   if(!b.cover||Object.hasOwn(jackets,bookSpec(b).key))return
-  const img=new Image()
-  img.src=b.cover
+  const img=await coverImage(b.cover)
+  if(!img)return
   try{
-    await img.decode()
     const c=document.createElement('canvas').getContext('2d')
     c.drawImage(img,0,0,32,48)
     const p=c.getImageData(0,0,32,48).data
