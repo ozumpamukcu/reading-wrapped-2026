@@ -44,7 +44,7 @@ test('recommendations respond to taste, exclude titles in all shelves, and repla
  assert.ok(next.every(b=>b.title!=='Anything You Want'))
  const again=picks(books,'Shoe Dog',exclusions(csv)+'\n'+next[0].title)
  assert.ok(again.every(b=>b.title!==next[0].title))
- assert.ok(initial.every(b=>b.why.endsWith('.') && b.copy.endsWith('.')))
+ assert.ok(initial.every(b=>b.why.startsWith('Because you liked ') && b.copy.endsWith('.')))
 })
 test('does not invent a taste when theme data is missing',()=>{
  assert.equal(picks([{title:'xyz'}],'').length,0)
@@ -69,4 +69,12 @@ test('exhausting a topic keeps the current cards intact',()=>{
  assert.ok(current.length>0)
  assert.equal(swapPick(current,0,books,'','',[]),false)
  assert.deepEqual(current,before)
+})
+
+test('recommendation copy uses the reader’s own title and avoids assuming unrated books were liked',()=>{
+ const source=[{title:'Normal People',rating:5}]
+ const results=picks(source,'Normal People')
+ assert.ok(results.length)
+ assert.ok(results.every(b=>b.why==='Because you liked Normal People'))
+ assert.equal(picks([{title:'Normal People',rating:0}],'')[0].why,'Because you read Normal People')
 })

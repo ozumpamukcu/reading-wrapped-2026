@@ -87,7 +87,6 @@ const themes={
   graphic:'manga|comic|graphic|heartstopper|one piece|naruto|volume |vol |marvel|batman',
   poetry:'poem|poetry|ş iir|şiir|mary oliver|rupi kaur|rumi|louise gluck'
 }
-const names={scifi:'science fiction',place:'place and belonging',business:'building a business',mind:'the mind',literary:'literary fiction',family:'family stories',campus:'campus life',classic:'classics',myth:'mythology',graphic:'graphic storytelling',comfort:'comfort reads',memoir:'memoirs',love:'love stories'}
 export const normalize=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 function tagsFor(book){
   const text=normalize([book.title,book.author,book.shelves].join(' '))+' '
@@ -103,7 +102,7 @@ export function picks(books,favorite,blocked=''){
     const weight=(book.rating ? [-0,-4,-2,.25,1.5,3][book.rating] : .45)+(favorite===book.title ? 3:0)
     for(const t of tagsFor(book)){
       scores[t]=(scores[t]||0)+weight
-      if(weight>(anchors[t]?.weight||0)) anchors[t]={title:book.title,weight}
+      if(weight>(anchors[t]?.weight||0)) anchors[t]={title:book.title,weight,liked:book.rating>=4 || book.title===favorite}
     }
   }
   const favoriteTags=tagsFor(books.find(b=>b.title===favorite)||{})
@@ -117,23 +116,9 @@ export function picks(books,favorite,blocked=''){
     const score=book.tags.reduce((a,t)=>a+(scores[t]||0),0)/Math.sqrt(book.tags.length)+1.4*favoriteOverlap
     if(score<=0)continue
     const topic=shared[0]
-    const anchor=anchors[topic]?.title
-    const title=anchor.split(':')[0].split(' (')[0]
-    const topicName=names[topic]||topic
-    let why='Like '+title+', it explores '+topicName+'.'
-    if(key==='anything you want' && favoriteTags.includes('business') && shared.includes('music'))
-      why='Think '+favorite.split(':')[0]+', set in the music industry.'
-    else if(key==='let my people go surfing' && shared.includes('business'))
-      why='It gives you another founder’s perspective after '+anchors.business.title.split(':')[0]+'.'
-    else if(key==='the unwomanly face of war' && shared.includes('place'))
-      why='Like '+title+', it tells history through local voices.'
-    else if(topic==='memoir') why='You get the same personal perspective as in '+title+'.'
-    else if(topic==='classic') why='It shares the period detail of '+title+'.'
-    else if(topic==='love') why='It revisits the tangled relationships of '+title+'.'
-    else if(topic==='literary') why='Its character studies echo '+title+'.'
-    else if(topic==='fantasy') why='It builds a world as rich as the one in '+title+'.'
-    else if(topic==='music') why='It takes you behind the music, like '+title+'.'
-    else if(topic==='business') why='It shares the focus on business decisions in '+title+'.'
+    const anchor=shared.map(t=>anchors[t]).find(a=>a.liked)||anchors[topic]
+    const title=anchor.title.split(':')[0].split(' (')[0]
+    const why=(anchor.liked?'Because you liked ':'Because you read ')+title
     options.push({...book,score,why,topic})
   }
   const selected=[]
