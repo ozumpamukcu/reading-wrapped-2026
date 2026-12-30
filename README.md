@@ -30,7 +30,7 @@ The spines are original canvas illustrations. Some titles have custom lettering 
 
 ## how Goodreads imports work
 
-A Reading Challenge is optional. The importer looks up your 2026 Year in Books, follows public **show more books** pages and compares the available titles with the reported total. When the annual page asks for sign-in or has gaps, the importer also checks the public Read shelf and supported challenge pages.
+A Reading Challenge is optional. The importer looks up your 2026 Year in Books, follows public **show more books** pages and compares the available titles with the reported total. When the annual page asks for sign-in, is unavailable or has gaps, the importer can also check the public Read shelf and supported challenge pages. If Goodreads requests a login or blocks automatic requests, the site explains what happened. It only labels a profile private when Goodreads explicitly says so.
 
 | What you see | What it means |
 | --- | --- |
@@ -42,6 +42,8 @@ A Reading Challenge is optional. The importer looks up your 2026 Year in Books, 
 If automatic import fails, the app may offer to read a copied Year in Books page. On desktop, expand the list, select the entire page, copy it and paste it into the import box. You can also import a [Goodreads library CSV](https://www.goodreads.com/review/import) through **how it works**.
 
 ## your numbers
+
+The shelf, book picker and Story show each title once. Matching uses a Goodreads edition ID or the normalized title and author, including common edition labels. Different volumes and authors stay separate. Translations with different titles and IDs may still appear separately. Goodreads totals include rereads when Goodreads counts them. CSV and manual totals use unique entries.
 
 The annual summary supplies page totals and average ratings when available. For manual lists and CSV imports, the app averages rated books only. A **+** after a page count marks a subtotal for books with known lengths.
 

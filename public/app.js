@@ -1,7 +1,7 @@
 import {paint,demo,ready,tint,coverImage,story,statEntries,headline,ownerLine} from './art.js'
 import {catalogue} from './catalogue.js'
-import {annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
-import {candidates,bookPage,picks,swapPick,catalogueSummary,normalize} from './picks.js'
+import {uniqueBooks,annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
+import {recommendationCopy,candidates,bookPage,picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0
@@ -234,16 +234,11 @@ function matches(){
     head.append(a,make('span',b.author))
     const reason=make('p',b.why)
     reason.className='reason'
-    const summary=make('p',b.copy||'')
-    if(!b.copy){
-      summary.hidden=true
-      requestEdition(b).then(info=>{
-        if(info.summary&&summary.isConnected){
-          summary.textContent=info.summary
-          summary.hidden=false
-        }
-      })
-    }
+    const summary=make('p',recommendationCopy(b))
+    summary.lang='en'
+    if(!b.copy)requestEdition(b).then(info=>{
+      if(summary.isConnected)summary.textContent=recommendationCopy(b,info)
+    })
     body.append(summary,reason,skip)
     card.append(head,body)
     return card
@@ -269,7 +264,20 @@ function resetDraft(){
   $('entry').reset()
   $('entryList').replaceChildren()
 }
+function updateDetails(){
+  const notes=[]
+  const n=data.books.length
+  if(data.reportedCount>n){
+    notes.push('goodreads counts '+data.reportedCount+' reads in 2026. '+n+(n===1?' distinct title is':' distinct titles are')+' available for your shelf.')
+  }
+  if(data.repeatCount)notes.push('repeat entries appear only once.')
+  if(data.incomplete)notes.push('goodreads returned part of your read shelf. the stats cover only the books shown.')
+  if(totals.partial&&totals.pages)notes.push('missing page counts are excluded.')
+  $('details').textContent=notes.join(' ')
+  $('details').hidden=!notes.length
+}
 function show(result){
+  result.books=uniqueBooks(result.books)
   resetDraft()
   $('manageBooks').hidden=$('addAnother').hidden=!result.manual
   selection=undefined
@@ -289,12 +297,7 @@ function show(result){
   options('author',data.books.map(b=>b.author),totals.author)
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
   $('rating').value=String(data.books[0].rating||0)
-  $('details').textContent=totals.partial?'missing page counts are excluded.':''
-  $('details').hidden=!totals.partial||!totals.pages
-  if(data.reportedCount>data.books.length){
-    $('details').textContent='goodreads counts '+data.reportedCount+' reads in 2026. '+data.books.length+(data.books.length===1?' title is':' titles are')+' available for your shelf.'
-    $('details').hidden=false
-  }
+  updateDetails()
   data.loading=!!data.id
   shelf.scrollLeft=0
   draw();matches();window.scrollTo(0,0)
@@ -334,7 +337,7 @@ async function enrich(current){
       if(!current.challengeTotal&&current.source&&totals.partial&&info.pages){
         const {pages,partial}=stats(current)
         Object.assign(totals,{pages,partial})
-        $('details').hidden=!partial
+        updateDetails()
         drawTotals()
       }
       if(++progress%10===0)drawShelf()
@@ -357,6 +360,7 @@ function home(){
 }
 function fail(text){
   $('error').hidden=false
+  $('copyYear').hidden=true
   $('error').textContent=text+' '
   const other=make('button','Choose CSV')
   other.className='upload';other.onclick=()=>$('csv').click();$('error').append(other)
@@ -393,7 +397,7 @@ $('lookup').onsubmit=async e=>{
     const result=await response.json()
     if(!response.ok){
       if(job===revision){
-        if(challenge)fail(result.error||'could not read this challenge.')
+        if(challenge||result.reason==='empty'||[result.reason,result.shelf,result.challenge].includes('private'))fail(result.error||'could not read this list.')
         else offerPaste(id,result.error||'could not read this year.')
       }
       return

@@ -7,9 +7,10 @@ for(const file of await readdir('public/fonts')){
 const assets={}
 for(const file of files)assets[file]=(await readFile('public/'+file)).toString('base64')
 const source=[]
-for(const file of ['goodreads.js','public/picks.js','api.js']){
+for(const file of ['public/books.js','goodreads.js','public/picks.js','api.js']){
   // The server extracts subjects. Ranking and catalogue data stay client-side.
   let code=await readFile(file,'utf8')
+  if(file==='public/books.js')code=code.split('export function annualKey')[0]
   if(file==='public/picks.js')code=code.split('const originals=')[0]
   source.push(code.replace(/^import .*$/gm,'').replace(/^export /gm,''))
 }

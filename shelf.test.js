@@ -348,3 +348,108 @@ test('recommendations and replacement cards always have a unique Goodreads book 
    assert.ok(swapPick(current,n%3,source,'The Hobbit','',skipped))
  }
 })
+
+test('repeated editions share a spine, but different writers and volumes stay separate',async()=>{
+  const {uniqueBooks,manualBook}=await import('./public/books.js')
+  const rows=[
+    {id:'31',title:'Same Title',author:'A. B. Writer',rating:0},
+    {id:'32',title:'Same Title (Kindle Edition)',author:'AB Writer',rating:4,pages:320},
+    {id:'31',title:'Another spelling',author:'Writer'},
+    {id:'33',title:'Same Title',author:'A Different Author'},
+    {id:'34',title:'Same Title (Volume 2)',author:'A. B. Writer'}
+  ]
+  const books=uniqueBooks(rows)
+  assert.deepEqual(books.map(b=>b.id),['31','33','34'])
+  assert.equal(books[0].rating,4)
+  assert.equal(books[0].pages,320)
+  assert.equal(rows[0].rating,0)
+  assert.throws(()=>manualBook(rows[1],books),/already/)
+  const csv='Title,Author,Book Id,Date Read,Number of Pages\nSome Title,Test,456,2026/10/11,300\nSome title,Test,789,2026/11/09,300'
+  const parsed=parseCSV(csv)
+  assert.equal(parsed.books.length,1)
+  assert.equal(stats(parsed).pages,300)
+})
+test('public year keeps official read count and combines repeat ratings',async t=>{
+  const {serve}=await import('./api.js')
+  const html=year.replace('ABC by René','A &amp; B by İpek')
+  t.mock.method(globalThis,'fetch',async()=>new Response(html))
+  const data=await (await serve(new Request('https://example.org/year',{method:'POST',body:'123'}))).json()
+  assert.equal(data.books.length,1)
+  assert.equal(data.repeatCount,1)
+  assert.equal(data.books[0].rating,5)
+  assert.equal(stats(data).count,2)
+  assert.equal(stats(data).pages,1240)
+})
+test('overlapping continuation pages preserve new titles without duplicate spines',async t=>{
+  const {serve}=await import('./api.js')
+  const html=year.replace('>2<','>3<')+'<button class="loadMoreButton"></button>'
+  const extra=year.split('<span class=\'doubleSizeCover')[0].split('</div>').at(-1)+'<span class="standardCover"><a href="/book/show/777"><img alt="Third by Writer"></a></span>'
+  t.mock.method(globalThis,'fetch',async url=>url.endsWith('/123/2')?
+    Response.json({html:extra,last_page:true}):new Response(html))
+  const data=await (await serve(new Request('https://example.org/year',{method:'POST',body:'123'}))).json()
+  assert.deepEqual(data.books.map(b=>b.id),['555','556','777'])
+  assert.equal(data.reportedCount,3)
+})
+test('blocked annual pages can still use explicitly dated public reads',async t=>{
+  const {serve}=await import('./api.js')
+  const query=()=>serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+  const read='<h1>Lee’s books: read (1)</h1><tr id="review_44"><td class="field title"><a href="/book/show/888">A Book</a></td><td class="field date_read">May 2026</td></tr>'
+  let status=403
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('/review/list/123?'))return new Response(read)
+    return new Response('',{status})
+  })
+  for(status of [202,403,503]){
+    const r=await query()
+    assert.equal(r.status,200)
+    assert.equal((await r.json()).books[0].id,'888')
+  }
+})
+test('sign-in, blocked requests, private profiles and rate limits have distinct explanations',async t=>{
+  const {serve}=await import('./api.js')
+  const query=async()=>await (await serve(new Request('https://example.org/year',{method:'POST',body:'123'}))).json()
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}))
+  assert.match((await query()).error,/limiting requests/)
+  assert.equal(mock.mock.callCount(),1)
+  mock.mock.mockImplementation(async()=>new Response('',{status:202}))
+  assert.match((await query()).error,/even with a public profile/)
+  mock.mock.mockImplementation(async()=>Response.redirect('https://www.goodreads.com/user/sign_in'))
+  const gated=await query()
+  assert.match(gated.error,/sign in/)
+  assert.doesNotMatch(gated.error,/profile is private/)
+  mock.mock.mockImplementation(async()=>new Response('<p>This profile is private.</p>'))
+  assert.match((await query()).error,/marks this profile as private/)
+})
+test('a supported public challenge must belong to the requested reader',async t=>{
+  const {serve}=await import('./api.js')
+  const query=()=>serve(new Request('https://example.org/year',{method:'POST',body:'123'}))
+  let reader='999'
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/user/show/123'))return new Response('<a href="/readingchallenges/gr/annual/2026/exampleChallenge">challenge</a>')
+    if(url.endsWith('/exampleChallenge'))return new Response('window.urcData = '+JSON.stringify({
+      displayUser:JSON.stringify({goodreadsProfileUrl:'https://www.goodreads.com/user/show/'+reader}),
+      readingProgress:'2',booksRead:JSON.stringify([{title:'Visible',author:'Writer'},{readEventId:'unknown'}])
+    })+';')
+    return Response.redirect('https://www.goodreads.com/user/sign_in')
+  })
+  assert.equal((await query()).status,422)
+  reader='123'
+  const data=await (await query()).json()
+  assert.equal(data.books.length,1)
+  assert.equal(data.books[0].title,'Visible')
+  assert.equal(data.reportedCount,2)
+})
+test('recommendation blurbs stay in English even when the edition is translated',async()=>{
+  const {recommendationCopy}=await import('./public/picks.js')
+  const book={tags:['literary','family']}
+  const english='A family leaves home to start over in a new city.'
+  const greek='Μια οικογένεια ξεκινά μια νέα ζωή σε μια άλλη πόλη.'
+  assert.equal(recommendationCopy(book,{summary:english,language:'English'}),english)
+  for(const info of [{summary:greek},{summary:greek,language:'English'},{summary:'Una familia se muda a una nueva ciudad.',language:'Spanish'},{}]){
+    assert.equal(recommendationCopy(book,info),recommendationCopy(book))
+  }
+  for(const candidate of candidates){
+    const line=recommendationCopy(candidate)
+    assert.ok(line&&!line.includes('undefined')&&!/\p{Script=Greek}/u.test(line),candidate.title)
+  }
+})

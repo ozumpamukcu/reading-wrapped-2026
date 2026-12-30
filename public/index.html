@@ -24,7 +24,7 @@
 <section id="copyYear" hidden>
 <p><a id="openYear" target="_blank" rel="noreferrer">open your 2026 year in books</a>, select all and copy the whole page. paste it below. the page stays in your browser.</p>
 <textarea id="yearPaste" rows="1" aria-label="paste your year in books" placeholder="paste your year in books here" autocomplete="off" spellcheck="false"></textarea>
-<p id="pasteError" hidden>we couldn’t find the complete 2026 shelf. copy the entire page in a desktop browser or use a csv.</p>
+<p id="pasteError" hidden>we couldn’t identify your 2026 books. copy the entire page in a desktop browser or use a csv.</p>
 <button class="upload">use a goodreads csv</button>
 </section>
 <div class="alts"><button id="demo">try a sample shelf</button><button id="manual" aria-haspopup="dialog">no goodreads, no problem</button></div>
@@ -83,11 +83,11 @@
 <h2>how it works</h2>
 <p>paste your goodreads profile link or a 2026 reading challenge link. if your challenge counts more books, use its link to show that total. only public titles can appear on the shelf. you don’t need to log in or join a reading challenge.</p>
 <p>no goodreads? choose “no goodreads, no problem” and enter each title and author. ratings and page counts are optional. your list stays in this tab until you refresh or start over.</p>
-<p>we load all available pages of your 2026 year in books while signed out. if goodreads asks for a login, we also check your read shelf and 2026 challenge for a complete book list. a public profile or progress bar alone isn’t enough.</p>
-<p>missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
+<p>we look for your 2026 year in books, dated entries on your read shelf and public challenge lists. a public profile can still require sign-in to see the books. check your book list in a private browser window while signed out.</p>
+<p>each title appears once, even if you reread it. we keep the annual total reported by goodreads. missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
 <p>for more personal picks, add your library csv in edit my shelf. we use highly rated books from every year and skip books already on your shelves.</p>
 <p>tap a spine for details. your story starts with the first 12 books. choose up to 16 in shelf order and keep your full-year stats.</p>
-<p>goodreads can block automatic imports even for public pages. if that happens, open your year from the link we show, select all, copy and paste the page here on desktop. you can also use your <a href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">library export</a>. the file stays in your browser.</p>
+<p>if goodreads blocks automatic import, try a public 2026 challenge link. on desktop, you can also copy your year in books page and paste it here when prompted. you can also use your <a href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">library export</a>. the file stays in your browser.</p>
 <p class="note">book data adapted from <a href="https://github.com/zygmuntz/goodbooks-10k" target="_blank" rel="noreferrer">goodbooks-10k by zygmunt zając</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">cc by-sa 4.0</a>.</p>
 <button class="upload">use a goodreads csv</button>
 </dialog>

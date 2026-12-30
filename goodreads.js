@@ -74,7 +74,7 @@ export function publication(html,edition){
       const book=Object.values(state).find(b=>b?.__typename==='Book' && String(b.legacyId)===id)
       if(book?.details){
         const {numPages,publisher}=book.details
-        return {pages:Number(numPages)||fallback,publisher:typeof publisher==='string'?publisher.slice(0,90):''}
+        return {language:book.details.language?.name||'',pages:Number(numPages)||fallback,publisher:typeof publisher==='string'?publisher.slice(0,90):''}
       }
     }catch{}
   }
@@ -123,9 +123,10 @@ function shelfBook(row){
   }
   const link=fields.title?.match(/<a\b[^>]*href=["']\/book\/show\/(\d{1,15}(?:[.-][\w-]{1,180})?)(?:\?[^"']*)?["'][^>]*>([\s\S]*?)<\/a>/i)
   if(!link||!plain(link[2])||fields.date_read==null)return
-  const year=Number(plain(fields.date_read).match(/\b(?:19|20)\d{2}\b/)?.[0])||0
+  const dates=plain(fields.date_read).match(/\b(?:19|20)\d{2}\b/g)||[]
+  const year=dates.includes('2026')?2026:Number(dates[0])||0
   const author=plain(fields.author?.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i)?.[1]).replace(/^([^,]+),\s*(.+)$/,'$2 $1')
-  const rating=Math.min(5,(fields.rating?.match(/class=["']readOnlyStar full["']/g)||[]).length)
+  const rating=Math.min(5,(fields.rating?.match(/class=["'](?:readOnlyStar full|staticStar p10)["']/g)||[]).length)
   const pages=Number(plain(fields.num_pages).match(/[\d,]+/)?.[0].replaceAll(',',''))||0
   const path=fields.cover?.match(/\/compressed\.photo\.goodreads\.com\/books\/(\d+[a-z]?\/\d+[\w.]*\.jpg)["']/i)?.[1]
   return {year,book:{id:link[1].match(/^\d+/)[0],edition:link[1],title:plain(link[2]),author,rating,pages,cover:path?'/cover/'+path:undefined}}
@@ -134,27 +135,33 @@ export async function readFinished(getPage){
   const books=[],seen=new Set()
   let total,name,prior=Infinity
   for(let page=1;page<=10;page++){
-    const html=await getPage(page)
+    let html
+    try{html=await getPage(page)}catch(e){
+      if(books.length)return {name,books,source:'read',incomplete:true}
+      throw e
+    }
     const heading=plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1])
-    const match=heading.match(/^(.*?)(?:’s|'s)\s+['“"]?read['”"]?(?: books)?\s*\(([\d,]+)\)/i)
-    if(!match)return
-    const count=Number(match[2].replaceAll(',',''))
+    const match=heading.match(/^(.*?)(?:’s|'s)\s+(?:books\s*[:–-]\s*)?['‘“"]?read['’”"]?(?: books)?(?:\s*\(([\d,]+)\))?$/i)
+    if(!match)return books.length?{name,books,source:'read',incomplete:true}:undefined
+    const count=match[2]?Number(match[2].replaceAll(',','')):Infinity
     if(page>1&&(total!==count||name!==match[1]))return
     total=count
     name=match[1]
     const rows=[...html.matchAll(/<tr\b[^>]*\bid=["']review_(\d+)["'][^>]*>([\s\S]*?)<\/tr>/gi)]
-    if(!rows.length)return
+    if(!rows.length)return books.length?{name,books,source:'read',incomplete:true}:undefined
+    const before=seen.size
     for(const [,key,row] of rows){
       const item=shelfBook(row)
-      if(!item||seen.has(key)||item.year>prior)return
+      if(!item||seen.has(key))continue
       seen.add(key)
       if(!item.year)continue
       prior=item.year
       if(item.year===2026)books.push(item.book)
     }
-    if(seen.size>total)return
+    if(seen.size===before||seen.size>total)break
     if(seen.size===total||prior<2026)return books.length?{name,books,source:'read'}:undefined
   }
+  if(books.length)return {name,books,source:'read',incomplete:true}
 }
 
 // Use only a 2026 link provided by this reader's public profile. The challenge
@@ -186,8 +193,25 @@ export function challengeBooks(html){
 export function publicChallenge(html){
   const raw=html.match(/window\.urcData\s*=\s*(\{[^\n]*\})/)?.[1]
   if(!raw)return
-  const {displayUser,readingProgress}=JSON.parse(raw)
-  const profile=JSON.parse(displayUser).goodreadsProfileUrl
+  const {displayUser,readingProgress,booksRead}=JSON.parse(raw)
+  const user=typeof displayUser==='string'?JSON.parse(displayUser):displayUser
+  const profile=user?.goodreadsProfileUrl
   const id=profile?.match(/^https:\/\/www\.goodreads\.com\/user\/show\/(\d{1,15})(?:[-.][\w-]*)?\/?$/)?.[1]
-  if(id&&/^\d{1,7}$/.test(readingProgress))return {id,total:Number(readingProgress)}
+  if(!id||!/^\d{1,7}$/.test(readingProgress))return
+  const books=[]
+  // A public progress number may include events without a public book title.
+  // Use only explicit titles, never opaque account, purchase or event IDs.
+  try{
+    const rows=typeof booksRead==='string'?JSON.parse(booksRead):booksRead
+    for(const row of Array.isArray(rows)?rows:[]){
+      if(row?.dateRead&&!/^2026-/.test(row.dateRead))continue
+      const title=row?.title||row?.bookTitle
+      const author=row?.author||row?.authorName
+      if(typeof title!=='string'||!title.trim()||typeof author!=='string'||!author.trim())continue
+      const id=String(row.bookId||'').match(/^\d{1,15}$/)?.[0]
+      books.push({title:title.trim(),author:author.trim(),id,edition:id})
+    }
+  }catch{}
+  const name=user.name
+  return {id,total:Number(readingProgress),name:typeof name==='string'?name:'',books}
 }

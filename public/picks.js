@@ -366,3 +366,52 @@ export function swapPick(current,index,books,favorite,blocked,skipped){
   current[index]=replacement
   return true
 }
+
+// Goodreads can return a translated jacket description for an English title.
+// Use the edition language and the actual sentence. If either is uncertain,
+// describe the indexed topics in English rather than guessing at the plot.
+const englishMarkers=new Set(('a an the of as is are was were be has have had been who what when where which how from to by about at on and or but for with without into through their they them his her she he it its this that these those after before between across during while will would must can finds becomes discovers out over first one two years new life').split(' '))
+function englishExcerpt({summary,language}){
+  if(!summary||typeof summary!=='string')return
+  if(language&&!/^(?:english|eng|en)(?:[-_ (]|$)/i.test(language))return
+  if(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(summary))return
+  const words=summary.toLowerCase().match(/[a-z]+/g)||[]
+  const evidence=new Set(words.filter(word=>englishMarkers.has(word)))
+  if(evidence.size>=2&&[...evidence].some(w=>w.length>=3||['of','by','to','is','he','it'].includes(w)))return summary
+}
+const formats={
+  graphic:'a graphic narrative',poetry:'a collection of poetry',memoir:'a personal account',
+  scifi:'a science fiction story',fantasy:'a fantasy',mystery:'a mystery',horror:'a horror story',
+  love:'a love story',literary:'a work of literary fiction',classic:'a classic',comfort:'a comfort read'
+}
+const subjects={
+  travel:'a journey',place:'a sense of place',identity:'the search for belonging',art:'the arts',
+  family:'family ties',grief:'loss',mind:'the inner life',nature:'the natural world',
+  business:'business',industry:'industry',founders:'entrepreneurship',creativity:'creativity',
+  obsession:'obsession',independence:'independence',campus:'university life',myth:'mythology',
+  history:'history',memory:'memory',generations:'family across generations',migration:'migration',
+  food:'food',politics:'politics',technology:'technology',ecology:'the environment',
+  culture:'culture',media:'the media',music:'music',sports:'sports',science:'science',
+  innovation:'invention',investigation:'investigation',ethics:'ethics',cities:'city life',
+  empire:'empire',psychology:'human behavior',love:'love'
+}
+function topicDescription({tags,year}){
+  const has=t=>tags.includes(t)
+  if(has('mystery')&&has('campus'))return 'a mystery set in an academic community.'
+  if(has('myth')&&has('retelling'))return 'a new telling of an old myth.'
+  if(has('literary')&&has('family'))return 'literary fiction about family ties.'
+  if(has('memoir')&&has('sports'))return 'a personal account of life in competitive sports.'
+  if(has('music')&&has('industry'))return 'a look inside the music business.'
+  const format=Object.keys(formats).find(has)
+  const focus=tags.filter(t=>t!==format&&subjects[t]).map(t=>subjects[t])
+  if(format&&focus.length)return formats[format]+' about '+focus[0]+'.'
+  if(format){
+    const era=year>=1800&&year<=2026?' from the '+Math.floor(year/10)+'0s':''
+    return formats[format]+era+'.'
+  }
+  if(focus.length)return 'a look at '+focus.slice(0,2).join(' and ')+'.'
+  return 'a book about '+topics[tags[0]]+'.'
+}
+export function recommendationCopy(book,edition={}){
+  return book.copy||englishExcerpt(edition)||topicDescription(book)
+}

@@ -1,7 +1,42 @@
+// Keep distinct volumes and different authors separate. Only ignore explicit
+// format suffixes, not subtitles or part numbers.
+function identityText(text){
+  return (text||'').normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
+    .replaceAll('ı','i').replace(/[’'ʼ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+}
+function identityKeys(book){
+  const keys=[]
+  const id=String(book.id||book.edition||'').match(/^\d+/)?.[0]
+  if(id)keys.push('id:'+id)
+  const title=identityText(book.title.replace(/\s*[(\[](?:(?:kindle|audio|digital|paperback|hardcover|illustrated|revised|unabridged|e-?book)(?: edition)?|audiobook|ciltli|karton kapak|taschenbuch)[)\]]\s*$/i,''))
+  const author=identityText(book.author).replace(/\b(\p{L}) (?=\p{L}\b)/gu,'$1')
+  if(title&&author)keys.push('work:'+title+'|'+author)
+  return keys
+}
+export function uniqueBooks(input){
+  const books=[],index=new Map()
+  for(const book of input){
+    const keys=identityKeys(book)
+    let item=keys.map(key=>index.get(key)).find(Boolean)
+    if(!item){
+      item={...book}
+      books.push(item)
+    }else{
+      // Keep the first shelf position and fill gaps without mixing edition IDs.
+      if(!item.id&&book.id)Object.assign(item,{id:book.id,edition:book.edition})
+      for(const field of ['rating','pages','author','cover','summary','publisher']){
+        if(!item[field]&&book[field])item[field]=book[field]
+      }
+    }
+    for(const key of keys)index.set(key,item)
+  }
+  return books
+}
+
 export function annualKey(input){
   try{
-    const url=new URL(input.trim())
-    if(!/^https?:$/.test(url.protocol)||! /^(?:www\.|m\.)?goodreads\.com$/i.test(url.hostname))return
+    const url=new URL(input.trim().replace(/^(?:www\.|m\.)?goodreads\.com\//i,'https://www.goodreads.com/'))
+    if(!/^https?:$/.test(url.protocol)||!/^(?:www\.|m\.)?goodreads\.com$/i.test(url.hostname))return
     return url.pathname.match(/^\/readingchallenges\/gr\/annual\/2026\/([a-zA-Z0-9_-]{12,160})\/?$/)?.[1]
   }catch{}
 }
@@ -49,7 +84,7 @@ function library(source){
     if(/^2026(?:[/-]|$)/.test(date))books.push(book)
     else history.push(book)
   }
-  return {books:books.reverse(),history,blocked:rows.map(b=>b.Title).join('\n'),checked:'CSV'}
+  return {books:uniqueBooks(books.reverse()),history:uniqueBooks(history),blocked:rows.map(b=>b.Title).join('\n'),checked:'CSV'}
 }
 export function parseCSV(source){
   const result=library(source)
@@ -117,8 +152,10 @@ export function copiedYear(html){
       id:edition?.match(/^\d+/)?.[0],edition,cover:cover?'/cover/'+cover:undefined,
       rating:Math.min(5,card.querySelectorAll('.readOnlyStar.full').length)})
   }
-  if(!books.length||counts[1]!==books.length)return
-  return {books,name:text('.headerName'),pages:counts[0]||null,
+  if(!books.length||!counts[1])return
+  const distinct=uniqueBooks(books)
+  if(distinct.length>counts[1])return
+  return {books:distinct,reportedCount:counts[1],repeatCount:Math.max(0,Math.min(books.length,counts[1])-distinct.length),name:text('.headerName'),pages:counts[0]||null,
     average:parseFloat(text('.yyibAverageRatingData__pageCount'))||null}
 }
 
@@ -130,10 +167,11 @@ export function manualBook({title,author,rating=0,pages=0},books,editing=-1){
   if(!title||!author)throw Error('enter both the title and author.')
   if(!Number.isInteger(rating)||rating<0||rating>5)throw Error('choose a rating from 1 to 5.')
   if(!Number.isInteger(pages)||pages<0||pages>99999)throw Error('check the page count.')
-  const same=(a,b)=>clean(a).normalize().toLowerCase()===b.normalize().toLowerCase()
-  if(books.some((b,i)=>i!==editing&&same(b.title,title)&&same(b.author,author)))
+  const keys=identityKeys({title,author})
+  const same=b=>identityKeys(b).some(key=>keys.includes(key))
+  if(books.some((b,i)=>i!==editing&&same(b)))
     throw Error('this book is already on your shelf. you can edit it below.')
   const original=books[editing]
-  const keep=original&&same(original.title,title)&&same(original.author,author)
+  const keep=original&&same(original)
   return {...(keep?original:{}),title,author,rating,pages}
 }

@@ -1,3 +1,4 @@
+import {uniqueBooks} from './public/books.js'
 import {extractTopics} from './public/picks.js'
 import {publicChallenge,yearSummary,yearCards,readWant,readFinished,challengeId,challengeBooks,editionSignals,editionCover,shortDescription,publication} from './goodreads.js'
 
@@ -31,90 +32,152 @@ export async function fetchText(url){
 }
 
 const failure=e=>e.signin?'year_signin':e.status?'upstream_'+e.status:'connection'
-async function importYear(id,requestSignal){
+const profilePrivate=html=>/<(?:h[1-4]|p|div)\b[^>]*>\s*(?:this (?:profile|user’s profile) is private|this (?:user|member) has set (?:their|his|her) profile to private|(?:[^<>]{1,100})(?:’|'|&#39;)s profile is private)\s*[.!]?\s*<\//i.test(html)
+
+function importError(reason,shelf,challenge){
+  const sources=[reason,shelf,challenge]
+  if(sources.includes('private'))return 'goodreads marks this profile as private. only books visible while signed out can be imported.'
+  if(reason==='empty')return 'goodreads shows no finished books for 2026. check that your books are marked read with a 2026 finish date.'
+  if(reason==='year_signin')return 'goodreads asks us to sign in to see this year in books. your profile may be public while the book list is restricted. try a public 2026 reading challenge link.'
+  if(sources.includes('upstream_429'))return 'goodreads is limiting requests right now. please try again later.'
+  if(reason==='connection'||reason==='timeout'||/^upstream_5/.test(reason))return 'we couldn’t reach goodreads in time. please try again shortly.'
+  if(reason==='upstream_404'&&shelf==='upstream_404'&&challenge==='upstream_404')return 'goodreads couldn’t find this profile. check the link and try again.'
+  if(sources.some(s=>['upstream_202','upstream_403','upstream_401'].includes(s)))return 'goodreads blocked automatic access to the book list. this can happen even with a public profile. try again later or use a 2026 reading challenge link.'
+  if(sources.includes('signin'))return 'goodreads requires a login to see the book list. check whether your 2026 titles are visible while signed out.'
+  return 'we couldn’t find any public titles with a 2026 finish date. check the year or try your 2026 reading challenge link.'
+}
+
+function distinctShelf(result){
+  const books=uniqueBooks(result.books)
+  const reportedCount=result.reportedCount??result.books.length
+  if(books.length===result.books.length)return result
+  return {...result,books,reportedCount,repeatCount:Math.max(0,Math.min(reportedCount,result.books.length)-books.length)}
+}
+
+async function loadAnnual(summary,load,id){
+  const {expected,more,...result}=summary
+  const first=result.books
+  if(first.length===expected)return distinctShelf(result)
+  result.reportedCount=expected
+  const pageData=async page=>{
+    const payload=JSON.parse(await load('/year_in_books/covers/show/2026/'+id+'/'+page))
+    if(typeof payload.html!=='string')throw Error('Missing book list')
+    return {books:yearCards(payload.html),last:payload.last_page===true}
+  }
+  // Some grids omit a title in the first row or overlap the next page.
+  // Keep only verified books, never pad a short list to the reported count.
+  if(more){
+    const signature=books=>books.map(b=>b.id||b.title).join('|')
+    const seen=new Set([signature(first)])
+    try{
+      for(let n=2;n<=40;n++){
+        const {books,last}=await pageData(n)
+        const key=signature(books)
+        if(!books.length||seen.has(key))break
+        seen.add(key)
+        const combined=result.books.concat(books)
+        const distinct=uniqueBooks(combined)
+        if(distinct.length>expected)break
+        result.books=combined
+        if(last||distinct.length===expected)break
+      }
+    }catch{} // Retain any complete public pages obtained before the failure.
+  }
+  if(uniqueBooks(result.books).length<expected){
+    try{
+      const {books}=await pageData(1)
+      const combined=uniqueBooks([...first,...books,...result.books.slice(first.length)])
+      if(combined.length<=expected&&combined.length>uniqueBooks(result.books).length)result.books=combined
+    }catch{}
+  }
+  return distinctShelf(result)
+}
+
+async function importYear(id,requestSignal,provided){
   const base='https://www.goodreads.com'
   const signal=AbortSignal.any([requestSignal,AbortSignal.timeout(12500)])
-  const load=async path=>(await get(base+path,signal)).text()
-  let reason,source,annual
+  const load=async path=>{
+    const timeout=AbortSignal.timeout(5500)
+    return (await get(base+path,AbortSignal.any([signal,timeout]))).text()
+  }
+  let reason,source,annual,partial
+  let shelf='incomplete',challenge='unavailable',progress=provided
+  function finish(result){
+    let year=distinctShelf(result)
+    if(progress?.total>(year.reportedCount??year.books.length)){
+      year={...year,challengeTotal:progress.total,reportedCount:progress.total}
+      delete year.average
+      delete year.pages
+    }
+    if(provided)year.id=id
+    return json(year)
+  }
+  function combine(list){
+    if(!list?.books.length)return
+    if(!annual)return distinctShelf(list)
+    const books=uniqueBooks([...annual.books,...list.books])
+    if(books.length<=annual.reportedCount){
+      annual={...annual,books}
+      if(books.length===annual.reportedCount){delete annual.repeatCount;return annual}
+    }
+  }
   try{
     const html=await load('/user/year_in_books/2026/'+id)
-    const {more,expected,...summary}=yearSummary(html)
-    if(expected===0)return json({reason:'empty',error:'goodreads shows no books finished in 2026.'},422)
-    if(expected&&summary.books.length<=expected){
-      if(summary.books.length===expected)return json(summary)
-      annual={...summary,reportedCount:expected}
-      if(more){
-        const first=annual.books
-        // Each response is a new slice of the public "show more books" grid.
-        // Bound the loop, reject repeated pages and keep genuine rereads.
-        const pageData=async page=>{
-          const payload=JSON.parse(await load('/year_in_books/covers/show/2026/'+id+'/'+page))
-          if(typeof payload.html!=='string')throw Error('Missing book list')
-          return {books:yearCards(payload.html),last:payload.last_page===true}
-        }
-        const seen=new Set()
-        const signature=books=>books.map(b=>b.id||b.title).join('|')
-        seen.add(signature(first))
-        try{
-          for(let n=2;n<=Math.min(expected,40);n++){
-            const {books,last}=await pageData(n)
-            const key=signature(books)
-            if(!books.length||seen.has(key)||annual.books.length+books.length>expected)break
-            seen.add(key)
-            annual.books=annual.books.concat(books)
-            if(last||annual.books.length===expected)break
-          }
-          // The dedicated first page sometimes contains a title missing
-          // from the initial layout. Only replace it with a verified superset.
-          if(annual.books.length<expected){
-            const {books}=await pageData(1)
-            const keys=new Set(books.map(b=>b.id))
-            const size=annual.books.length-first.length+books.length
-            if(size<=expected&&books.length>first.length&&first.every(b=>b.id&&keys.has(b.id))){
-              annual.books=books.concat(annual.books.slice(first.length))
-            }
-          }
-        }catch{} // A public shelf or challenge can still supply missing books.
-        if(annual.books.length===expected)return json(annual)
+    const summary=yearSummary(html)
+    if(summary.expected>0&&uniqueBooks(summary.books).length<=summary.expected){
+      annual=await loadAnnual(summary,load,id)
+      if(annual.books.length===summary.expected||summary.books.length===summary.expected){
+        if(provided?.books.length)combine(provided)
+        return finish(annual)
       }
     }
-    reason=expected?'incomplete':'missing_year'
+    reason=summary.expected===0?'empty':summary.expected?'incomplete':
+      profilePrivate(html)?'private':/<title[^>]*>\s*sign in/i.test(html)?'year_signin':'missing_year'
   }catch(e){
     reason=failure(e)
     source=e.source
-    if(!e.signin&&e.status!==404)return json({reason,source,error:'goodreads didn’t let us load your year automatically.'},502)
   }
-  function verified(list){
-    if(!list||!annual)return list
-    if(list.books.length!==annual.reportedCount)return
-    const known=new Map(annual.books.map(b=>[b.id,b]))
-    const books=list.books.map(b=>{
-      const card=known.get(b.id)
-      return card?{...b,rating:b.rating||card.rating,cover:b.cover||card.cover}:b
-    })
-    return {...annual,books}
-  }
-  let shelf='incomplete',challenge='unavailable'
-  try{
-    const result=await readFinished(page=>load('/review/list/'+id+'?shelf=read&sort=date_read&order=d&per_page=100&page='+page))
-    const complete=verified(result)
-    if(complete)return json(complete)
-  }catch(e){shelf=e.signin?'signin':failure(e)}
-  try{
-    const key=challengeId(await load('/user/show/'+id))
-    if(key){
-      const result=challengeBooks(await load('/user_challenges/'+key))
-      const complete=verified(result)
-      if(complete)return json(complete)
-      challenge='incomplete'
+  // Access is checked independently by Goodreads for each public resource.
+  // Do not follow login redirects, retry a rate limit or use a signed-in session.
+  if(!['upstream_429','private'].includes(reason)&&!signal.aborted){
+    try{
+      const list=await readFinished(async page=>{
+        const html=await load('/review/list/'+id+'?shelf=read&sort=date_read&order=d&per_page=100&page='+page)
+        if(profilePrivate(html))shelf='private'
+        return html
+      })
+      const result=combine(list)
+      if(result&&!result.incomplete)return finish(result)
+      if(result)partial=result
+    }catch(e){shelf=e.signin?'signin':failure(e)}
+    if(!signal.aborted&&shelf!=='upstream_429'&&shelf!=='private'&&!provided){
+      try{
+        const profile=await load('/user/show/'+id)
+        if(profilePrivate(profile))challenge='private'
+        const key=challengeId(profile)
+        if(key){
+          const result=combine(challengeBooks(await load('/user_challenges/'+key)))
+          if(result)return finish(result)
+          challenge='incomplete'
+        }
+        const modern=profile.match(/href=["'](?:https:\/\/www\.goodreads\.com)?\/readingchallenges\/gr\/annual\/2026\/([a-zA-Z0-9_-]{12,160})(?:\?[^"']*)?["']/i)?.[1]
+        if(modern){
+          const info=publicChallenge(await load('/readingchallenges/gr/annual/2026/'+modern))
+          if(info?.id===id)progress=info
+        }
+      }catch(e){challenge=e.signin?'signin':failure(e)}
     }
-  }catch(e){challenge=e.signin?'signin':failure(e)}
-  // Preserve verified annual totals even if Goodreads omits a cover.
-  if(annual?.books.length)return json(annual)
-  const error=reason==='year_signin'
-    ?'goodreads asked us to sign in to see this year in books. we couldn’t verify a complete public book list from the read shelf or challenge.'
-    :'we couldn’t find a complete public book list. check that your books have 2026 finish dates.'
-  return json({reason,source,shelf,challenge,error},422)
+  }
+  if(progress?.books.length){
+    const result=combine({source:'challenge',name:progress.name,books:progress.books})
+    if(result&&result.books.length>=(partial?.books.length||0))return finish(result)
+  }
+  if(annual?.books.length)return finish(annual)
+  if(partial)return finish(partial)
+  const error=progress?.total
+    ?'this challenge shows a total but no public book titles. check whether the book list opens while signed out.'
+    :importError(reason,shelf,challenge)
+  return json({reason,source,shelf,challenge,error},reason.startsWith('upstream_')||reason==='connection'?502:422)
 }
 
 // Store only public edition metadata. Never cache a reader or their shelves.
@@ -156,21 +219,10 @@ export async function serve(request,asset,loadBook=fetchText){
     if(path==='/challenge'){
       try{
         const info=publicChallenge(await fetchText('https://www.goodreads.com/readingchallenges/gr/annual/2026/'+id))
-        if(info){
-          const result=await importYear(info.id,request.signal)
-          if(!result.ok)return result
-          const year=await result.json()
-          if(info.total>Math.max(year.books.length,year.reportedCount||0)){
-            // The challenge may count books whose details are not shared.
-            // Do not present the smaller collection's page or rating totals.
-            year.challengeTotal=info.total
-            year.reportedCount=info.total
-            delete year.average
-            delete year.pages
-          }
-          return json({...year,id:info.id})
-        }
-      }catch{}
+        if(info)return importYear(info.id,request.signal,info)
+      }catch(e){
+        return json({error:importError(failure(e))},502)
+      }
       return json({error:'we couldn’t open this 2026 challenge. try a goodreads profile link.'},422)
     }
     if(path==='/want'){
