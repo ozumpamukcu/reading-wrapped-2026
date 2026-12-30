@@ -1,32 +1,90 @@
-# Reading Wrapped 2026
+# reading wrapped 2026
 
-An illustrated year in books for Goodreads readers. Run locally with Node.js 20 or newer. No package install, account or API key is needed.
+Turn the books you finished in 2026 into an illustrated shelf, save it as an Instagram Story and find your next read.
+
+**[make your shelf](https://reading-wrapped-2026.costille00.chatgpt.site/)**
+
+No account or sign-in required. The site works on phones and computers.
+
+## get started
+
+| If you want to… | Start here |
+| --- | --- |
+| Import from Goodreads | Paste a profile, shelf, 2026 Year in Books or 2026 Reading Challenge link and select **unwrap my shelf**. |
+| Build your own list | Select **no goodreads, no problem**. Enter the title and author of each book. Your name, star ratings and page counts are optional. |
+| See an example | Select **try a sample shelf** to explore ten illustrated books. |
+
+Manual entry suggests authors for recognized titles. You can enter any book, including one outside the catalog. Once your shelf is open, **add another book** lets you keep going. Choose **edit my shelf → add or edit books** to correct or remove entries.
+
+**Save your Story before refreshing or starting over.** Your manual list lives in the current tab.
+
+## explore and share
+
+- Scroll sideways to see the full shelf. Tap a spine to see its cover, your rating and a short description when available.
+- Open **edit my shelf** to change your display name, favorites or ratings. You can also replace an illustration with a tightly cropped photo of the spine.
+- Select **save instagram story** for a single 1080 × 1920 PNG. The preview starts with the first 12 books.
+- Use **choose story books** to search and select up to 16 books. They appear in shelf order on one row. Your annual statistics stay the same.
+- Choose **save png** or press and hold the preview on your phone to save it.
+
+The spines are original canvas illustrations. Some titles have custom lettering and artwork. Others use colors sampled from available covers or a pastel palette.
+
+## how Goodreads imports work
+
+A Reading Challenge is optional. The importer looks up your 2026 Year in Books, follows public **show more books** pages and compares the available titles with the reported total. When the annual page asks for sign-in or has gaps, the importer also checks the public Read shelf and supported challenge pages.
+
+| What you see | What it means |
+| --- | --- |
+| A public profile fails to load | Goodreads may require sign-in or block an automated request. Check whether your annual book list opens in a private browser window while signed out. |
+| The number of books is higher than the number of spines | Goodreads can report a total while sharing only some titles. The shelf uses those titles and displays a note with both counts. |
+| Your challenge shows a higher total | Paste the **2026 Reading Challenge link** directly. When it reports more books than the annual summary, the app uses the challenge count and leaves out incomplete page and rating totals. |
+| A book is missing | Check that it is marked **read** with a finish date in 2026. The date you added the book to Goodreads does not count. |
+
+If automatic import fails, the app may offer to read a copied Year in Books page. On desktop, expand the list, select the entire page, copy it and paste it into the import box. You can also import a [Goodreads library CSV](https://www.goodreads.com/review/import) through **how it works**.
+
+## your numbers
+
+The annual summary supplies page totals and average ratings when available. For manual lists and CSV imports, the app averages rated books only. A **+** after a page count marks a subtotal for books with known lengths.
+
+The highest-rated visible book with at least four stars is the initial favorite. The most frequently read author is selected when there is a clear leader. Ties fall back to the favorite book’s author. You can change either choice.
+
+## what to read in 2027
+
+The app selects up to three recommendations from **5,870 books** with direct Goodreads edition links. Select a title to open its book page. Choose **i know this one** to replace just that recommendation.
+
+- Four- and five-star reads guide matching. Low ratings can reduce a match. Books rated one to three stars never serve as positive examples.
+- Without strong ratings, the app can use a selected favorite or unrated finished books. A shelf with too little information may have fewer than three suggestions.
+- The browser compares themes from titles, authors, genres, shelf tags and descriptions. It gives more weight to distinctive themes and repeated interests, then favors different authors and reasons across the three picks.
+- The app excludes books on the supplied list and checks **Want to Read** when Goodreads returns the complete public shelf. It recognizes some translated titles. Different editions and translations can still slip through.
+- A library CSV can contribute earlier reads and exclusions while keeping the illustrated shelf focused on 2026.
+
+The scores rank matches and do not predict a probability of liking a book. See [catalog sources and licensing](SOURCES.md).
+
+## privacy
+
+The app has no reader database and never asks for your Goodreads password. It sends profile IDs and public challenge identifiers in POST bodies. Personal results use `Cache-Control: no-store`. Goodreads receives the identifiers needed to retrieve public pages.
+
+CSV files, pasted page contents, uploaded spine photos and manually typed lists stay in your browser. The app can request edition details and images using public book IDs. These requests omit your personal ratings. The server caches public edition metadata in memory. Your browser may reuse cover downloads for a day.
+
+If you self-host, keep request bodies, outbound reader URLs, personal exports and test profiles out of logs and source control.
+
+## run locally
+
+Use Node.js 20.3 or newer. No package installation or API key is required.
 
 ```sh
 npm start
-# http://127.0.0.1:4326
-npm test
 ```
 
-Paste a Goodreads profile, shelf, 2026 Year in Books link or 2026 Reading Challenge link, or try the sample shelf. Use **no goodreads, no problem** to type titles and authors with optional ratings and page counts. After creating the shelf, **add another book** opens the same form. Manual entries are kept in the current tab until refresh or start over. Matching known books can request public edition details by ID. The server requests the public 2026 annual summary using only the numeric reader ID. It follows the public Show more books pages and checks the parsed count against the reported total. If only some titles are available, the shelf shows those titles with a note and preserves the reported count. A direct annual challenge link can supply a higher progress total. Page and rating totals are omitted in that case. Availability depends on Goodreads returning a complete public page and its current HTML structure. If the summary requires sign-in, the importer also checks the public Read shelf for 2026 finish dates and looks for a complete 2026 Reading Challenge linked from the profile. A Reading Challenge is optional. A public progress bar alone is insufficient. When the link fails, copy the full 2026 Year in Books page in a desktop browser and paste it into the import box. The app parses copied HTML locally and checks the book count. A Goodreads library CSV is also available via **how it works**. Goodreads may deny automated requests from a hosting service even for a public profile.
+Open [localhost on port 4326](http://127.0.0.1:4326/). The server binds to loopback by default. Set `HOST` or `PORT` to override the defaults.
 
-The year uses Goodreads' reported page total and average when available. CSV mode uses books marked read with a 2026 Date Read. Unrated books do not affect its average. Missing page counts produce a subtotal. The favorite book starts as the highest-rated visible book with at least four stars, and the most frequent author wins if unique. Ties fall back to the suggested book’s author. Both are editable. The annual summary can show fewer ratings than a full export.
+### test and build
 
-Spines are original canvas illustrations. Selected titles have dedicated jacket artwork and lettering. For other titles the site samples colors from available Goodreads front covers, with pastels as a fallback. It sets the title and author separately and uses available edition metadata for the imprint. **Edit my shelf** lets a reader substitute a real, tightly cropped spine photo for a book in the current tab. There is no automatic external spine-photo library.
-The website keeps the whole shelf on one horizontally scrollable row. Each reader gets one 1080 × 1920 Story PNG with the first 12 books by default. **choose story books** lets readers search their shelf and select up to 16 books in shelf order. Statistics and favorites cover the entire year. The name above the title uses the same hand-drawn lettering as the wordmark for Latin letters, including Turkish. Other characters use a system or bundled font.
+```sh
+npm test
+node build-worker.mjs
+node check-worker.mjs
+```
 
-Select any spine on the sample or results shelf to open its details on the same page. A reader’s own rating appears when available. The dialog uses public cover art, short editorial summaries and brief excerpts from edition descriptions. When a cover is unavailable, the book title appears on a colored binding. The original shelf stays in place when the dialog closes.
+The Worker bundle at `dist/server/index.js` serves both the site and its API. Deploy it to a Worker runtime with outbound access to Goodreads. A static file host can’t run the importer.
 
-## Discoveries
-
-The recommendation pool of 5,870 books with direct Goodreads links matches themes from titles, authors, shelf tags, public genres and publisher descriptions. Recommendations use four- and five-star reads and selected favorites. Books rated one to three stars are excluded as inspiration. Without a strong rating or selected favorite, recommendations draw on unrated finished books. If there is too little evidence to match a book, the list can be empty. The recommendations are limited to this catalog. See [book data and license](SOURCES.md). For titles without an editorial synopsis, the app requests a short description by public edition ID when available.
-
-A library CSV contributes finished books from all years. Only 2026 entries appear on the shelf. Older reads can also be added via **edit my shelf** without replacing the yearly results. All matching happens in the browser. A rating-weighted topic profile rewards repeated interests, with diminishing returns. Similarity uses cosine similarity weighted by inverse topic frequency in the catalog. A second favorite can strengthen an independent theme. Low ratings can dampen matches. The last step favors different themes, sources and authors across the three picks. These heuristics have automated regression tests. Their scores are relative ranks, not measured probabilities of liking a book. The site cannot infer every book someone already knows.
-
-The profile importer excludes the annual list and tries to read the public Want to Read shelf. It accepts the latter only when the number of entries matches the reported count. If Goodreads requires sign-in or returns an incomplete list, readers can paste titles via **edit my shelf** or import a library CSV. All titles in the supplied text are checked locally. Title matching folds accents and punctuation and recognizes a few translated titles. Other translations and editions may slip through. Use **I know this one** to swap a book.
-
-## Data and deployment
-
-The server binds to loopback by default. For a Worker deployment, run `node build-worker.mjs` and `node check-worker.mjs`. The generated `dist/server/index.js` serves the website and the same API as the local server. The importer needs outbound access to Goodreads. Static GitHub Pages alone cannot run it. No database or third-party analytics. The server fetches public Goodreads annual summaries, Want to Read shelves, edition pages and matching cover assets. The server caches only edition information in memory. The browser prepares nearby covers as spines appear and can reuse successful cover downloads for a day. File uploads and pasted shelf lists stay in the browser. Opening an imported book may request public metadata using its book ID. The lookup does not send the rating or CSV contents. The site sends reader IDs or public challenge identifiers in POST bodies and uses no-store responses for personal results. Goodreads receives the ID to retrieve public shelves. Server operators should avoid logging request bodies or outbound URLs. The app never requests a Goodreads password.
-
-Self-hosted Fontsource fonts and their licenses live in public/fonts. The sample has ten books, including a 230-page edition of Der Steppenwolf. This project is independent of Goodreads.
+Fonts and their licenses are in [public/fonts](public/fonts). This project is independent of Goodreads.
