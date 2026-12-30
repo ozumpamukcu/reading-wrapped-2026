@@ -1,4 +1,5 @@
 import {catalogue} from './catalogue.js'
+import {discoveries,linkedTitles} from './discoveries.js'
 const themes={
   food:'food|food writing|recipes|cookbook|culinary|cooking|cuisine|restaurant|yemek|mutfak|kochen',
   ecology:'ecology|climate|conservation|environment|environmental|biodiversity|extinction|iklim|ekoloji|umwelt',
@@ -174,7 +175,19 @@ const titleKey=title=>{
   const key=normalize(title.split(':')[0].split(' (')[0])
   return originals.get(key)||key
 }
-const byTitle=new Map(catalogue.map(book=>[titleKey(book.title),book]))
+// All offered titles must have an edition page. Unlinked entries still
+// supply editorial descriptions, translation aliases and reading signals.
+export const candidates=[
+  ...catalogue.filter(b=>linkedTitles[b.title]).map(b=>({...b,id:linkedTitles[b.title]})),
+  ...discoveries
+]
+const byTitle=new Map([...discoveries,...catalogue].map(book=>[titleKey(book.title),book]))
+const keys=new Map(candidates.map(book=>[book,normalize(book.title)]))
+const topicIndex=new Map(Object.keys(topics).map(t=>[t,candidates.filter(b=>b.tags.includes(t))]))
+export function bookPage(book){
+  if(!/^\d{1,15}$/.test(book.id))throw Error('Missing Goodreads edition')
+  return 'https://www.goodreads.com/book/show/'+book.id
+}
 export function catalogueSummary(book){
   const key=titleKey(book.title)
   const match=byTitle.get(key)
@@ -183,7 +196,8 @@ export function catalogueSummary(book){
 function tagsFor(b){
   const key=titleKey(b.title)
   const known=byTitle.get(key)
-  const base=(known&&(!b.author||normalize(known.author)===normalize(b.author))&&known.tags) || (Object.hasOwn(profiles,key)?profiles[key].split(' '):lookup([b.title,b.author].join(' '),genreMap))
+  const base=Object.hasOwn(profiles,key)?profiles[key].split(' '):
+    (known&&(!b.author||normalize(known.author)===normalize(b.author))&&known.tags)||lookup([b.title,b.author].join(' '),genreMap)
   return [...new Set([...base,...lookup(b.shelves,genreMap),...(b.topics||[])])].filter(t=>Object.hasOwn(topics,t))
 }
 function features(books,favorite){
@@ -208,8 +222,8 @@ function features(books,favorite){
 // The catalogue supplies document frequencies. Rare themes carry more
 // information than a broad label shared by dozens of otherwise unrelated books.
 const weights=new Map(Object.keys(topics).map(tag=>{
-  const frequency=catalogue.filter(b=>b.tags.includes(tag)).length
-  return [tag,1+Math.log((catalogue.length+1)/(frequency+1))]
+  const frequency=topicIndex.get(tag).length
+  return [tag,1+Math.log((candidates.length+1)/(frequency+1))]
 }))
 const mass=tags=>tags.reduce((sum,t)=>sum+(weights.get(t)||1),0)
 function cosine(tags,other,shared){
@@ -270,7 +284,9 @@ function taste(books,favorite){
   }
   // Repeated evidence matters, with diminishing returns for a crowded genre.
   const affinity=t=>Math.log1p(liked.get(t)||0)-.7*Math.log1p(disliked.get(t)||0)
-  return {sources,affinity,genres,genreShare:anchored.length/Math.max(1,sources.length)}
+  const pool=new Set()
+  for(const topic of liked.keys())for(const book of topicIndex.get(topic))pool.add(book)
+  return {pool,sources,affinity,genres,genreShare:anchored.length/Math.max(1,sources.length)}
 }
 
 function best(profile,blocked,placed){
@@ -279,8 +295,8 @@ function best(profile,blocked,placed){
   const used=new Set(placed.map(b=>b.source))
   const usedTopics=new Set(placed.map(b=>b.topic))
   const options=[]
-  for(const book of catalogue){
-    const key=normalize(book.title)
+  for(const book of profile.pool){
+    const key=keys.get(book)
     if([key,...(aliases[key]||[])].some(x=>seen.includes(' '+x+' ')))continue
     const evidence=[]
     for(const source of sources){
@@ -313,7 +329,8 @@ function best(profile,blocked,placed){
       return value(b)-value(a)
     })
     const topic=topicsHere[0]
-    const strength=relevance*(1-.56*similarity)*(sameAuthor ? .35 : 1)
+    const specificity=book.copy ? 1 : book.tags.length<3 ? .77 : .94
+    const strength=relevance*specificity*(1-.56*similarity)*(sameAuthor ? .35 : 1)
     const score=strength*(usedTopics.has(topic) ? .7 : 1)*(used.has(lead.source.key) ? .62 : 1)
     options.push({book,score,lead,topic,bridge,topicsHere})
   }

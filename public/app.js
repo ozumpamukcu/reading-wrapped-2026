@@ -1,7 +1,7 @@
 import {paint,demo,ready,tint,coverImage,story,statEntries,headline,ownerLine} from './art.js'
 import {catalogue} from './catalogue.js'
 import {annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
-import {picks,swapPick,catalogueSummary,normalize} from './picks.js'
+import {candidates,bookPage,picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0
@@ -216,7 +216,7 @@ function matches(){
     const card=make('article','')
     const a=make('a',b.title)
     a.target='_blank';a.rel='noreferrer'
-    a.href='https://www.goodreads.com/search?q='+encodeURIComponent(b.title+' '+b.author)
+    a.href=bookPage(b)
     const skip=make('button','I know this one')
     skip.className='skip'
     skip.onclick=()=>{
@@ -234,7 +234,17 @@ function matches(){
     head.append(a,make('span',b.author))
     const reason=make('p',b.why)
     reason.className='reason'
-    body.append(make('p',b.copy),reason,skip)
+    const summary=make('p',b.copy||'')
+    if(!b.copy){
+      summary.hidden=true
+      requestEdition(b).then(info=>{
+        if(info.summary&&summary.isConnected){
+          summary.textContent=info.summary
+          summary.hidden=false
+        }
+      })
+    }
+    body.append(summary,reason,skip)
     card.append(head,body)
     return card
   }
@@ -282,7 +292,7 @@ function show(result){
   $('details').textContent=totals.partial?'missing page counts are excluded.':''
   $('details').hidden=!totals.partial||!totals.pages
   if(data.reportedCount>data.books.length){
-    $('details').textContent='goodreads counts '+data.reportedCount+' reads in 2026. '+data.books.length+' titles are available for your shelf.'
+    $('details').textContent='goodreads counts '+data.reportedCount+' reads in 2026. '+data.books.length+(data.books.length===1?' title is':' titles are')+' available for your shelf.'
     $('details').hidden=false
   }
   data.loading=!!data.id
@@ -463,7 +473,7 @@ $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('cho
 // The manual shelf is local to this tab. A draft can be closed and reopened
 // before creating the shelf. Editing an existing result works on a copy.
 const manualDialog=$('manualShelf')
-const suggestions=new Map([...catalogue,...demo].map(b=>[normalize(b.title),b]))
+const suggestions=new Map([...catalogue,...candidates,...demo].map(b=>[normalize(b.title),b]))
 let entries=[],editing=-1,score=0,autoAuthor='',draftOpen=false
 const starButtons=Array.from({length:5},(_,index)=>{
   const button=make('button','☆')
@@ -485,6 +495,7 @@ function setScore(value){
 function entryFields(index=-1){
   editing=index
   const b=entries[index]?.book
+  $('titles').replaceChildren()
   $('entryTitle').value=b?.title||''
   $('entryAuthor').value=b?.author||''
   $('entryPages').value=b?.pages||''
@@ -494,6 +505,13 @@ function entryFields(index=-1){
   setScore(b?.rating||0)
 }
 $('entryTitle').oninput=()=>{
+  const query=normalize($('entryTitle').value)
+  const results=[]
+  if(query.length>=2)for(const [title,b] of suggestions){
+    if(title.startsWith(query))results.push(new Option(b.author,b.title))
+    if(results.length>=12)break
+  }
+  $('titles').replaceChildren(...results)
   const author=$('entryAuthor')
   if(!author.value.trim()||author.value===autoAuthor){
     autoAuthor=suggestions.get(normalize($('entryTitle').value))?.author||''
@@ -532,16 +550,13 @@ function openManual(event){
   $('unwrap').textContent=data?'save to shelf':'unwrap my shelf'
 
   $('editor').close()
-  if(!$('titles').children.length){
-    $('titles').append(...Array.from(suggestions.values(),b=>new Option(b.author,b.title)))
-  }
   if(data||!draftOpen){
     entries=(data?.books||[]).map((book,original)=>({book,original}))
     $('readerName').value=data?.name||''
     entryFields()
     renderEntries()
   }
-  if(!data){revision++;$('submit').disabled=false}
+  if(!data)revision++
   draftOpen=true
   manualDialog.showModal()
 }
@@ -553,14 +568,15 @@ $('entry').onsubmit=e=>{
   if(!finish||!entries.length||editing>=0||title.trim()||author.trim()||pages||score){
     try{
       const book=manualBook({title,author,rating:score,pages:Number(pages)},entries.map(e=>e.book),editing)
-      const sample=demo.find(b=>normalize(b.title)===normalize(book.title)&&normalize(b.author)===normalize(book.author))
-      if(sample)book.id=sample.id
+      const match=suggestions.get(normalize(book.title))
+      if(match?.id&&normalize(match.author)===normalize(book.author))book.id=match.id
       if(editing<0)entries.push({book})
       else entries[editing].book=book
     }catch(error){
       $('entryError').textContent=error.message
       $('entryError').hidden=false
-      ;(!title.trim()?$('entryTitle'):$('entryAuthor')).focus()
+      const field=title.trim()?'entryAuthor':'entryTitle'
+      $(field).focus()
       return
     }
     entryFields()

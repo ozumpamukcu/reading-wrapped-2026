@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readYear,readWant,editionSignals,editionCover,shortDescription} from './goodreads.js'
 import {profileId,parseCSV,stats,exclusions,storyBooks,includeLibrary} from './public/books.js'
 import {catalogue} from './public/catalogue.js'
-import {picks,swapPick,extractTopics,catalogueSummary,normalize,topics} from './public/picks.js'
+import {candidates,bookPage,picks,swapPick,extractTopics,catalogueSummary,normalize,topics} from './public/picks.js'
 
 test('only Goodreads profile, year or shelf URLs yield a numeric ID',()=>{
   for(const u of ['https://www.goodreads.com/user/show/123?ref=nav_profile_l','goodreads.com/user/show/123-name','https://goodreads.com/user/year_in_books/2026/123','https://m.goodreads.com/review/list/123?shelf=read']) assert.equal(profileId(u),'123')
@@ -48,7 +48,7 @@ test('recommendations respond to taste, exclude titles in all shelves, and repla
  assert.ok(again.every(b=>b.title!==next[0].title))
  assert.match(initial[0].why,/^because you liked /)
  assert.ok(initial[0].why.includes('How Music Works')&&initial[0].why.includes('Shoe Dog'))
- assert.ok(initial.every(b=>b.copy.endsWith('.')))
+ assert.ok(initial.every(b=>b.copy?.endsWith('.')||b.id))
 })
 test('does not invent a taste when theme data is missing',()=>{
  assert.equal(picks([{title:'xyz'}],'').length,0)
@@ -71,7 +71,7 @@ test('exhausting a topic keeps the current cards intact',()=>{
  const books=[{title:'abc',shelves:'graphic',rating:5}]
  const current=picks(books,''),before=current.slice()
  assert.equal(current.length,3)
- const blocked=catalogue.filter(b=>!current.some(p=>p.title===b.title)).map(b=>b.title).join('\n')
+ const blocked=candidates.filter(b=>!current.some(p=>p.title===b.title)).map(b=>b.title).join('\n')
  assert.equal(swapPick(current,0,books,'',blocked,[]),false)
  assert.deepEqual(current,before)
 })
@@ -329,4 +329,22 @@ test('annual links import public progress without passing on embedded page state
  assert.equal(d.books.length,2)
  assert.equal(d.pages,undefined)
  assert.equal(d.internal,undefined)
+})
+
+test('recommendations and replacement cards always have a unique Goodreads book page',()=>{
+ assert.ok(candidates.length>5000)
+ assert.equal(new Set(candidates.map(b=>normalize(b.title))).size,candidates.length)
+ assert.equal(new Set(candidates.map(b=>b.id)).size,candidates.length)
+ for(const book of candidates){
+   assert.match(bookPage(book),/^https:\/\/www\.goodreads\.com\/book\/show\/\d+$/)
+   assert.ok(book.tags.length&&book.tags.every(t=>Object.hasOwn(topics,t)),book.title)
+ }
+ assert.throws(()=>bookPage({id:'../search'}))
+ const source=[{title:'The Hobbit',author:'J.R.R. Tolkien',rating:5}]
+ const current=picks(source,'The Hobbit')
+ const skipped=[]
+ for(let n=0;n<4;n++){
+   assert.ok(current.every(b=>b.id!=='5907'&&bookPage(b).endsWith('/'+b.id)))
+   assert.ok(swapPick(current,n%3,source,'The Hobbit','',skipped))
+ }
 })
