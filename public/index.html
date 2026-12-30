@@ -29,7 +29,13 @@
 </section>
 <div class="alts"><button id="demo">try a sample shelf</button><button id="manual" aria-haspopup="dialog">no goodreads, no problem</button></div>
 </section>
-<section id="results" hidden>
+<section id="loading" aria-labelledby="loadingText" hidden>
+<img src="title.svg" alt="reading wrapped 2026">
+<p id="loadingText" role="status">reading your goodreads shelf</p>
+<progress id="loadingBar" aria-labelledby="loadingText"></progress>
+<button id="cancelLoading">cancel</button>
+</section>
+<section id="results" tabindex="-1" hidden>
 <button class="back">start over</button>
 <h1><canvas id="resultTitle" role="img"></canvas></h1>
 <div id="shelf" role="region" aria-label="bookshelf"></div>

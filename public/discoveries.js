@@ -1,5 +1,6 @@
 // Adapted from goodbooks-10k by Zygmunt Zając, CC BY-SA 4.0. See SOURCES.md.
 export const linkedTitles={
+ "Klara and the Sun": "54120408",
  "The Immortal Life of Henrietta Lacks": "6493208",
  "Persuasion": "2156",
  "Rebecca": "12873",

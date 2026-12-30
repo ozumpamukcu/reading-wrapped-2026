@@ -18,6 +18,8 @@ Manual entry suggests authors for recognized titles. You can enter any book, inc
 
 **Save your Story before refreshing or starting over.** Your manual list lives in the current tab.
 
+While Goodreads loads, a progress bar tracks the artwork. You can cancel and return to your link. Once the shelf appears, late cover downloads won’t rearrange it.
+
 ## explore and share
 
 - Scroll sideways to see the full shelf. Tap a spine to see its cover, your rating and a short description when available.
@@ -51,7 +53,7 @@ The highest-rated visible book with at least four stars is the initial favorite.
 
 ## what to read in 2027
 
-The app selects up to three recommendations from **5,870 books** with direct Goodreads edition links. Select a title to open its book page. Choose **i know this one** to replace just that recommendation.
+The app selects up to three recommendations from **5,871 books** with direct Goodreads edition links. Select a title to open its book page. Choose **i know this one** to replace just that recommendation.
 
 - Four- and five-star reads guide matching. Low ratings can reduce a match. Books rated one to three stars never serve as positive examples.
 - Without strong ratings, the app can use a selected favorite or unrated finished books. A shelf with too little information may have fewer than three suggestions.

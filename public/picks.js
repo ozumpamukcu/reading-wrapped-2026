@@ -373,6 +373,7 @@ export function swapPick(current,index,books,favorite,blocked,skipped){
 const englishMarkers=new Set(('a an the of as is are was were be has have had been who what when where which how from to by about at on and or but for with without into through their they them his her she he it its this that these those after before between across during while will would must can finds becomes discovers out over first one two years new life').split(' '))
 function englishExcerpt({summary,language}){
   if(!summary||typeof summary!=='string')return
+  if(!/[.!?][’”)]?$/u.test(summary)||/(?:…|\.{2,})/u.test(summary))return
   if(language&&!/^(?:english|eng|en)(?:[-_ (]|$)/i.test(language))return
   if(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(summary))return
   const words=summary.toLowerCase().match(/[a-z]+/g)||[]

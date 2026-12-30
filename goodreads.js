@@ -49,13 +49,11 @@ const sentences=new Intl.Segmenter('en',{granularity:'sentence'})
 export function shortDescription(description){
   const text=description.replace(/\s+/g,' ').trim()
   const lines=Array.from(sentences.segment(text),s=>s.segment.trim())
-  const candidates=lines.filter(line=>line.length>18&&!/^(?:#\d|winner of|a (?:new york times|sunday times)|praise for|“|")/i.test(line))
-  const lead=candidates.slice(0,3).find(line=>line.length<=175&&line.split(' ').length<=24)||candidates[0]
-  if(!lead)return ''
-  const words=lead.split(' ')
-  if(words.length<=24&&lead.length<=175)return lead
-  const brief=words.slice(0,24).join(' ').slice(0,174)
-  return (brief.length===174?brief.replace(/\s+\S*$/,''):brief).replace(/[,.:;!?–—-]+$/,'')+'…'
+  return lines.slice(0,6).find(line=>
+    line.length>18&&line.length<=175&&line.split(' ').length<=24&&
+    /[.!?][’”)]?$/u.test(line)&&!/(?:…|\.{2,})/u.test(line)&&
+    !/^(?:#\d|winner of|a (?:new york times|sunday times)|praise for|“|")/i.test(line)
+  )||''
 }
 
 export function editionCover(html){

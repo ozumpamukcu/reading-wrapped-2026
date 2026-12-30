@@ -9,12 +9,16 @@ const small=matchMedia('(max-width:760px)')
 const shelf=$('shelf')
 const detail=$('bookDetail')
 const requests=new WeakMap()
-function requestEdition(book){
+function requestEdition(book,signal){
   const slug=book.edition||book.id
   if(!slug||location.protocol==='file:'||!/^\d{1,15}(?:[.-][\w-]{1,180})?$/.test(slug))return Promise.resolve({})
   if(!requests.has(book)){
-    const job=fetch('/edition/'+slug,{signal:AbortSignal.timeout(8200)})
-      .then(r=>r.ok?r.json():{}).catch(()=>({}))
+    const timeout=AbortSignal.timeout(8200)
+    const job=fetch('/edition/'+slug,{signal:signal?AbortSignal.any([signal,timeout]):timeout})
+      .then(r=>r.ok?r.json():{}).then(info=>{
+        if(info.summary&&/(?:…|\.{2,})/.test(info.summary))delete info.summary
+        return info
+      }).catch(()=>({}))
     requests.set(book,job)
   }
   return requests.get(book)
@@ -80,13 +84,13 @@ async function showBook(book,base){
   }
   const summary=$('bookSummary')
   const copy=sampleBook?.summary||catalogueSummary(book)||book.summary
-  summary.textContent=copy||'loading…'
+  summary.textContent=copy||''
   detail.showModal()
   loadCover()
   if(copy)return
   const info=await requestEdition(book)
   if(current()){
-    summary.textContent=info.summary||'no summary available'
+    summary.textContent=info.summary||(info.topics?.length?recommendationCopy({tags:info.topics}):'no summary available')
   }
 }
 
@@ -198,12 +202,6 @@ function matches(){
   const books=[...data.books,...(data.history||[])]
   $('library').hidden=!!data.manual||!!data.demo||data.checked==='CSV'
   document.querySelector('.recommend').hidden=false
-  if(data.loading){
-    $('matches').replaceChildren()
-    $('matchnote').textContent='finding books for you…'
-    $('matchnote').hidden=false
-    return
-  }
   const next=picks(books,totals.favorite,blocked)
   $('matchnote').textContent=''
   $('matchnote').hidden=true
@@ -276,8 +274,8 @@ function updateDetails(){
   $('details').textContent=notes.join(' ')
   $('details').hidden=!notes.length
 }
-function show(result){
-  result.books=uniqueBooks(result.books)
+function show(result,{prepared=false}={}){
+  if(!prepared)result.books=uniqueBooks(result.books)
   resetDraft()
   $('manageBooks').hidden=$('addAnother').hidden=!result.manual
   selection=undefined
@@ -298,60 +296,100 @@ function show(result){
   $('chosen').replaceChildren(...data.books.map((b,i)=>new Option(b.title,i)))
   $('rating').value=String(data.books[0].rating||0)
   updateDetails()
-  data.loading=!!data.id
   shelf.scrollLeft=0
-  draw();matches();window.scrollTo(0,0)
-  if(data.loading)enrich(data)
-  const current=data
-  let index=0
-  async function worker(){
-    while(index<current.books.length&&current===data){
-      await tint(current.books[index++])
-    }
-  }
-  if(current.books.some(b=>b.cover))Promise.all(Array.from({length:5},worker)).then(()=>{if(current===data)drawShelf()})
+  draw();fitStats();matches();window.scrollTo(0,0)
 }
-async function enrich(current){
-  const loadWant=async()=>{
-    try{
-      const r=await fetch('/want',{method:'POST',body:current.id,signal:AbortSignal.timeout(10500)})
-      return r.ok?await r.json():{}
-    }catch{return {}}
-  }
-  const want=loadWant().then(({titles})=>{
-    if(Array.isArray(titles)){
-      current.blocked=[current.blocked||'',...titles].join('\n')
-      current.checked='public'
-    }
-  })
-  const queue=current.books.slice().sort((a,b)=>Number(b.rating>=4)-Number(a.rating>=4))
-  let progress=0
-  async function worker(){
-    while(current===data&&queue.length){
-      const b=queue.shift()
-      if(!b.edition)continue
-      const info=await requestEdition(b)
-      if(data!==current)return
-      if(b.pages)delete info.pages
-      Object.assign(b,info)
-      if(!current.challengeTotal&&current.source&&totals.partial&&info.pages){
-        const {pages,partial}=stats(current)
-        Object.assign(totals,{pages,partial})
-        updateDetails()
-        drawTotals()
+let pendingImport
+function startLoading(){
+  const controller=new AbortController()
+  pendingImport=controller
+  $('loadingText').textContent='reading your goodreads shelf'
+  $('loadingBar').removeAttribute('value')
+  $('welcome').hidden=true
+  $('results').hidden=true
+  $('loading').hidden=false
+  $('help').hidden=true
+  window.scrollTo(0,0)
+  $('cancelLoading').focus({preventScroll:true})
+  return controller
+}
+function stopLoading(){
+  pendingImport=null
+  $('loading').hidden=true
+  $('help').hidden=false
+  $('welcome').hidden=false
+  $('submit').disabled=false
+}
+$('cancelLoading').onclick=()=>{
+  revision++
+  pendingImport?.abort()
+  stopLoading()
+  $('url').focus()
+}
+
+// Keep draft artwork off screen until it is ready. A slow response can
+// populate the detail cache, but cannot change a spine after the reveal.
+async function prepareShelf(result,controller){
+  const signal=controller.signal
+  const books=uniqueBooks(result.books)
+  const editions=books.filter(b=>b.edition)
+  // Prioritize visible spines, then higher-rated books used for matching.
+  const rest=editions.splice(12).sort((a,b)=>(b.rating||0)-(a.rating||0))
+  editions.push(...rest)
+  const images=books.filter(b=>b.cover)
+  const bar=$('loadingBar')
+  $('loadingText').textContent='illustrating your shelf'
+  bar.max=editions.length+images.length+1
+  bar.value=0
+  let finished=false
+  const active=()=>!signal.aborted&&!finished
+  async function pool(list,limit,task){
+    let next=0
+    async function worker(){
+      while(active()&&next<list.length){
+        const book=list[next++]
+        await task(book)
+        if(active())bar.value++
       }
-      if(++progress%10===0)drawShelf()
     }
+    await Promise.all(Array.from({length:Math.min(limit,list.length)},worker))
   }
-  const all=Promise.all([worker(),worker(),worker()])
-  await Promise.all([want,Promise.race([all,new Promise(resolve=>setTimeout(resolve,9000))])])
-  if(data!==current)return
-  current.loading=false
-  drawShelf()
-  matches()
-  // Late jacket metadata may refresh artwork, never an already visible pick.
-  await all
-  if(current===data&&progress>9)drawShelf()
+  const colors=pool(images,5,async book=>{
+    const draft={title:book.title,cover:book.cover}
+    await tint(draft)
+    if(active())Object.assign(book,draft)
+  })
+  const metadata=pool(editions,4,async book=>{
+    const info=await requestEdition(book,signal)
+    if(active())Object.assign(book,info,{pages:book.pages||info.pages})
+  })
+  async function want(){
+    if(!result.id)return
+    try{
+      const response=await fetch('/want',{method:'POST',body:result.id,signal:AbortSignal.any([signal,AbortSignal.timeout(6500)])})
+      const {titles}=response.ok?await response.json():{}
+      if(active()&&Array.isArray(titles)){
+        result.blocked=[result.blocked||'',...titles].join('\n')
+        result.checked='public'
+      }
+    }catch{} // The shelf works even if Want to Read is unavailable.
+  }
+  let timer
+  try{
+    await Promise.race([
+      Promise.all([metadata,colors,want()]),
+      new Promise(resolve=>{timer=setTimeout(resolve,7000)})
+    ])
+  }finally{
+    clearTimeout(timer)
+    finished=true
+  }
+  if(signal.aborted)return
+  bar.value=bar.max
+  result.books=books
+  stopLoading()
+  show(result,{prepared:true})
+  $('results').focus({preventScroll:true})
 }
 function home(){
   resetDraft()
@@ -376,7 +414,7 @@ $('yearPaste').onpaste=e=>{
   e.preventDefault()
   const html=e.clipboardData.getData('text/html')
   const result=html&&copiedYear(html)
-  if(result)show(result)
+  if(result)prepareShelf(result,startLoading())
   else $('pasteError').hidden=false
 }
 $('url').oninput=()=>{
@@ -391,21 +429,26 @@ $('lookup').onsubmit=async e=>{
   $('error').hidden=true
   $('copyYear').hidden=true
   const job=++revision
-  $('submit').disabled=true;$('submit').firstChild.textContent='reading…'
+  $('submit').disabled=true
+  const controller=startLoading()
   try{
-    const response=await fetch(challenge?'/challenge':'/year',{method:'POST',body:challenge||id,signal:AbortSignal.timeout(challenge?24000:14500)})
+    const response=await fetch(challenge?'/challenge':'/year',{method:'POST',body:challenge||id,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(challenge?24000:14500)])})
     const result=await response.json()
     if(!response.ok){
       if(job===revision){
+        stopLoading()
         if(challenge||result.reason==='empty'||[result.reason,result.shelf,result.challenge].includes('private'))fail(result.error||'could not read this list.')
         else offerPaste(id,result.error||'could not read this year.')
       }
       return
     }
-    if(job===revision)show({...result,id:id||result.id})
+    if(job===revision)await prepareShelf({...result,id:id||result.id},controller)
   }catch{
-    if(job===revision)challenge?fail('we couldn’t reach this challenge.'):offerPaste(id,'we couldn’t reach goodreads. you can still import your year below.')
-  }finally{$('submit').disabled=false;$('submit').firstChild.textContent='unwrap my shelf'}
+    if(job!==revision)return
+    stopLoading()
+    if(challenge)fail('we couldn’t reach this challenge.')
+    else offerPaste(id,'we couldn’t reach goodreads. you can still import your year below.')
+  }
 }
 document.querySelector('.back').onclick=home
 $('demo').onclick=()=>show({books:demo.map(b=>({...b})),name:'',demo:true,average:3.47})

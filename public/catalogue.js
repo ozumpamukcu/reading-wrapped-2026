@@ -1,5 +1,6 @@
 // One short editorial description per book. No reader records.
 export const catalogue = `
+Klara and the Sun|Kazuo Ishiguro|scifi literary ethics technology|Klara, a solar-powered companion, sets out to save the girl who chose her.
 Anything You Want|Derek Sivers|business memoir music technology founders creativity|Sivers tells how selling his own CDs became a business.
 How Music Got Free|Stephen Witt|music technology history business media innovation industry|Three unlikely figures upend the record industry.
 Border|Kapka Kassabova|place history travel memoir migration voices|Kassabova follows families across the borders of Bulgaria, Greece and Turkey.

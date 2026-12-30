@@ -138,7 +138,10 @@ test('book details prefer a short complete sentence and omit promotional headers
  assert.equal(shortDescription(''), '')
  const brief=shortDescription('Another chapter '.repeat(38))
  assert.ok(brief.length<=175&&brief.split(' ').length<=24)
- assert.ok(brief.endsWith('…'))
+ assert.equal(brief,'')
+ assert.equal(shortDescription('A girl watches from her place in the store…'), '')
+ assert.equal(shortDescription('An unfinished sentence... '+lead),lead)
+ assert.ok(catalogueSummary({title:'Klara and the Sun',author:'Kazuo Ishiguro'}).endsWith('.'))
 })
 
 test('extract only local cover paths and match editorial blurbs by both title and author',()=>{

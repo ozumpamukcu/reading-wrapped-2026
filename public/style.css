@@ -209,3 +209,16 @@ body,button,input,input::placeholder,textarea,textarea::placeholder,select,optio
  .entryExtras>label,.entryActions button{width:100%}
  .entryExtras{gap:0}
 }
+
+#results:focus{outline:none}
+#loading{min-height:100svh;padding:32px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#loading img{width:min(80vw,500px);height:auto;margin-bottom:34px}
+#loadingText{font:clamp(22px,5vw,28px)/1.25 Garamond,serif;margin:0 0 17px}
+#loadingBar{appearance:none;width:min(64vw,230px);height:11px;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:transparent;color:var(--pink)}
+#loadingBar::-webkit-progress-bar{background:transparent}
+#loadingBar::-webkit-progress-value{background:var(--pink);transition:width .2s}
+#loadingBar::-moz-progress-bar{background:var(--pink)}
+#loadingBar:indeterminate{background:linear-gradient(90deg,transparent 0%,var(--pink) 45% 55%,transparent 100%) 0 50%/250% 100%;animation:reading 1.4s ease-in-out infinite alternate}
+@keyframes reading{to{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){#loadingBar:indeterminate{animation:none;background-position:50% 50%}}
+#cancelLoading{font-size:14px;margin-top:20px;padding:9px 14px}
