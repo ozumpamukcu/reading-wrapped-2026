@@ -1,7 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#101010;--paper:#fffdf7;--pink:#ffacc6;--rose:#a73359;color:var(--ink);font:16px Sans,Arial,sans-serif;background:var(--paper)}
-body{margin:0;min-height:100svh;position:relative}
-footer{position:absolute;bottom:17px;width:100%;padding:0 12px;text-align:center;color:#706b68;font-size:11px}
+body{margin:0;min-height:100svh}
 body:after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;background-image:var(--grain);opacity:.028;mix-blend-mode:multiply}
 button,a,input,select,textarea{font:inherit;color:inherit}
 a,button{text-underline-offset:4px;cursor:pointer}
@@ -12,7 +11,8 @@ header{position:absolute;top:0;left:0;right:0;padding:26px 4%;display:flex;justi
 header button{pointer-events:auto}
 #help{display:flex;align-items:center;gap:9px;font-size:15px}
 main{text-align:center}
-#welcome{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:70px 18px 65px}
+#welcome{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:70px 18px 65px}
+#welcome footer{position:absolute;bottom:17px;left:0;width:100%;padding:0 12px;color:#706b68;font-size:10px}
 [hidden]{display:none!important}
 h1{width:min(79vw,98vh,900px);margin:0 auto}
 h1 img,canvas{display:block;width:100%}
