@@ -1,6 +1,6 @@
 # reading wrapped 2026
 
-Turn the books you finished in 2026 into an illustrated shelf, save it as an Instagram Story and find your next read.
+Turn the books you finished in 2026 into an illustrated shelf, save it as an Instagram Story or an A4 poster and find your next read.
 
 **[make your shelf](https://reading-wrapped-2026.costille00.chatgpt.site/)**
 
@@ -23,12 +23,15 @@ While Goodreads loads, a progress bar tracks the artwork. You can cancel and ret
 ## explore and share
 
 - Scroll sideways to see the full shelf. Tap a spine to see its cover, your rating and a short description when available.
+- Select **reorder books** to drag books into position or use the left and right arrow keys on a focused spine. Select **done** to return to browsing.
 - Open **edit my shelf** to change your display name, favorites or ratings. You can also replace an illustration with a tightly cropped photo of the spine.
 - Select **save instagram story** for a single 1080 × 1920 PNG. The preview starts with the first 12 books.
-- Use **choose story books** to search and select up to 16 books. They appear in shelf order on one row. Your annual statistics stay the same.
+- Choose **printable poster** for an A4 PNG at 2480 × 3508 pixels and 300 dpi. The poster starts with the title and shelf. **show stats** is optional in both formats.
+- Pick a paper color in the preview. The choices are original, strawberry milk, butter, blue hour and midnight. Changing paper leaves the book colors intact.
+- Use **choose books** to search and select up to 16 books. They appear in shelf order on one row. Your annual statistics stay the same.
 - Choose **save png** or press and hold the preview on your phone to save it.
 
-The spines are original canvas illustrations. Some titles have custom lettering and artwork. Others use colors sampled from available covers or a pastel palette.
+The spines are original canvas illustrations. Some titles have custom lettering and artwork. Other books combine twelve spine designs with four lettering layouts and use colors sampled from available covers or a pastel palette. Where the imprint is known, the illustration may include its name or mark. The [Penguin Books](https://www.penguin.co.uk/) symbol comes from the publisher’s site. Publisher marks belong to their respective owners.
 
 ## how Goodreads imports work
 
@@ -53,7 +56,7 @@ The highest-rated visible book with at least four stars is the initial favorite.
 
 ## what to read in 2027
 
-The app selects up to three recommendations from **5,871 books** with direct Goodreads edition links. Select a title to open its book page. Choose **i know this one** to replace just that recommendation.
+The app selects up to three recommendations from **5,871 books** with direct Goodreads edition links. Select a cover or title to open its book page. If a cover is unavailable, a typeset cover stands in for it. Choose **i know this one** to replace just that recommendation.
 
 - Four- and five-star reads guide matching. Low ratings can reduce a match. Books rated one to three stars never serve as positive examples.
 - Without strong ratings, the app can use a selected favorite or unrated finished books. A shelf with too little information may have fewer than three suggestions.

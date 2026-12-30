@@ -1,6 +1,6 @@
-import {paint,demo,ready,tint,coverImage,story,statEntries,headline,ownerLine} from './art.js'
+import {paint,demo,ready,tint,coverImage,clothCover,papers,story,statEntries,headline,ownerLine} from './art.js'
 import {catalogue} from './catalogue.js'
-import {uniqueBooks,annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,storyBooks,storyLimit,copiedYear} from './books.js'
+import {uniqueBooks,annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,moveBook,storyBooks,storyLimit,copiedYear} from './books.js'
 import {recommendationCopy,candidates,bookPage,picks,swapPick,catalogueSummary,normalize} from './picks.js'
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
@@ -48,7 +48,27 @@ const visibleSpines=new IntersectionObserver(entries=>{
   }
 },{rootMargin:'0px 100px'})
 let detailVersion=0
-async function showBook(book,base){
+function turnCover(button,jacket){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!jacket.animate)return
+  const from=button.getBoundingClientRect(),to=jacket.getBoundingClientRect()
+  const side=make('canvas','')
+  const source=button.firstChild
+  side.width=source.width
+  side.height=source.height
+  side.getContext('2d').drawImage(source,0,0)
+  side.className='turning'
+  side.style.cssText='left:'+to.left+'px;top:'+to.top+'px;width:'+from.width+'px;height:'+to.height+'px'
+  detail.append(side)
+  const flight=side.animate([
+    {transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scaleY('+from.height/to.height+')'},
+    {transform:'perspective(650px) rotateY(85deg)',opacity:0}
+  ],{duration:260,easing:'ease-out',fill:'both'})
+  flight.onfinish=()=>side.remove()
+  jacket.animate([{transform:'perspective(650px) rotateY(-85deg)',opacity:0},
+    {transform:'perspective(650px) rotateY(0deg)',opacity:1}],
+    {duration:290,delay:95,easing:'ease-out',fill:'backwards'})
+}
+async function showBook(book,base,button){
   const version=++detailVersion
   const sampleBook=demo.find(b=>b.id===book.id)
   $('bookTitle').textContent=book.title
@@ -86,6 +106,7 @@ async function showBook(book,base){
   const copy=sampleBook?.summary||catalogueSummary(book)||book.summary
   summary.textContent=copy||''
   detail.showModal()
+  turnCover(button,jacket)
   loadCover()
   if(copy)return
   const info=await requestEdition(book)
@@ -95,13 +116,20 @@ async function showBook(book,base){
 }
 
 // Buttons follow the same geometry as the painted books, even as a tile resizes.
-function interactiveRow(row,canvas,books,tile=false,lean=true){
-  const bounds=paint(canvas,books,tile,lean)
+function interactiveRow(row,canvas,books,tile=false,lean=true,start=-1){
+  const bounds=paint(canvas,books,tile,lean,{separate:true})
   canvas.setAttribute('aria-hidden','true')
-  const buttons=bounds.map(({left,top,width,height,base,turn},i)=>{
+  const buttons=bounds.map(({left,top,width,height,base,turn,art,shift},i)=>{
     const button=make('button','')
     const book=books[i]
     button.className='spine'
+    art.style.transform='skewX('+(-shift)+'rad)'
+    if(start>=0&&start+i<18){
+      art.className='arriving'
+      art.style.animationDelay=(start+i)*32+'ms'
+      art.onanimationend=()=>art.classList.remove('arriving')
+    }
+    button.append(art)
     button.setAttribute('aria-label',[book.title,book.author].filter(Boolean).join(' by '))
     button.setAttribute('aria-haspopup','dialog')
     for(const [prop,value] of Object.entries({left,top,width,height}))button.style[prop]=value*100+'%'
@@ -111,20 +139,106 @@ function interactiveRow(row,canvas,books,tile=false,lean=true){
     }
     button.warm=()=>warmCover(book)
     button.onpointerenter=button.onfocus=()=>warmCover(book,'high')
-    button.onclick=()=>showBook(book,base)
+    button.onclick=()=>{
+      if(!ordering||!shelf.contains(button))showBook(book,base,button)
+    }
     return button
   })
   row.querySelectorAll('.spine').forEach(b=>visibleSpines.unobserve(b))
   row.replaceChildren(canvas,...buttons)
   buttons.forEach(b=>visibleSpines.observe(b))
 }
+// Keep horizontal panning as the default, including on touch screens.
+let ordering=false,move=null
+function positionHint(index){
+  $('orderHint').textContent=index===undefined?'drag a book or use the left and right arrow keys':
+    data.books[index].title+' moved to position '+(index+1)+' of '+data.books.length
+}
+function setOrdering(value){
+  stopMove()
+  ordering=value
+  $('reorder').textContent=value?'done':'reorder books'
+  $('reorder').setAttribute('aria-pressed',value)
+  $('orderHint').hidden=!value
+  if(value)positionHint()
+  shelf.classList.toggle('ordering',value)
+}
+$('reorder').onclick=()=>setOrdering(!ordering)
+function place(from,to){
+  if(from===to||to<0||to>=data.books.length)return
+  const {books}=data
+  const prior=books[$('chosen').selectedIndex]
+  selection=moveBook(books,from,to,selection)
+  $('chosen').replaceChildren(...books.map((b,i)=>new Option(b.title,i)))
+  $('chosen').selectedIndex=books.indexOf(prior)
+  $('chosen').onchange()
+  drawShelf()
+  const button=shelf.querySelectorAll('.spine')[to]
+  button.focus({preventScroll:true})
+  button.scrollIntoView({block:'nearest',inline:'nearest'})
+  positionHint(to)
+}
+shelf.onkeydown=e=>{
+  if(!ordering)return
+  if(e.key==='Escape')return setOrdering(false)
+  if(!['ArrowLeft','ArrowRight'].includes(e.key)||!e.target.matches('.spine'))return
+  e.preventDefault()
+  const index=[...shelf.querySelectorAll('.spine')].indexOf(e.target)
+  place(index,index+(e.key==='ArrowLeft'?-1:1))
+}
+function trackMove(){
+  if(!move)return
+  const {x,from,items,initial,scroll,button}=move
+  const box=shelf.getBoundingClientRect()
+  const dx=x>box.right-35?10:x<box.left+35?-10:0
+  if(dx)shelf.scrollLeft=Math.min(move.max,Math.max(0,shelf.scrollLeft+dx))
+  const delta=Math.min(box.right,Math.max(box.left,x))-initial+shelf.scrollLeft-scroll
+  button.style.translate=delta+'px -10px'
+  const pos=items[from].mid+delta
+  const target=items.reduce((a,b)=>Math.abs(b.mid-pos)<Math.abs(a.mid-pos)?b:a)
+  if(target.index!==move.to){
+    items[move.to].el.removeAttribute('data-drop')
+    move.to=target.index
+    if(move.to!==from)target.el.dataset.drop=move.to<from?'before':'after'
+  }
+  move.frame=requestAnimationFrame(trackMove)
+}
+function startMove(e){
+  const button=e.target.closest('.spine')
+  if(!button||e.button!==0||move)return
+  const items=Array.from(shelf.querySelectorAll('.spine'),(el,index)=>{
+    const r=el.getBoundingClientRect()
+    return {el,index,mid:r.left+r.width/2}
+  })
+  const from=items.findIndex(item=>item.el===button)
+  move={button,items,from,to:from,id:e.pointerId,x:e.clientX,initial:e.clientX,scroll:shelf.scrollLeft,max:shelf.scrollWidth-shelf.clientWidth}
+  button.classList.add('held')
+  shelf.setPointerCapture(e.pointerId)
+}
+function stopMove(commit=false){
+  if(!move)return
+  const {button,items,to,from,frame,id}=move
+  move=null
+  cancelAnimationFrame(frame)
+  button.style.translate=''
+  button.classList.remove('held')
+  items[to].el.removeAttribute('data-drop')
+  if(shelf.hasPointerCapture(id))shelf.releasePointerCapture(id)
+  if(commit)place(from,to)
+}
 let pan=null
 shelf.onpointerdown=e=>{
   pan=null
+  if(ordering)return startMove(e)
   if(e.pointerType!=='mouse'||e.button!==0||shelf.scrollWidth<=shelf.clientWidth)return
   pan={id:e.pointerId,x:e.clientX,left:shelf.scrollLeft,dragging:false}
 }
 shelf.onpointermove=e=>{
+  if(move&&move.id===e.pointerId){
+    move.x=e.clientX
+    if(!move.frame)trackMove()
+    return
+  }
   if(!pan||pan.id!==e.pointerId)return
   if(!(e.buttons&1)){pan=null;return}
   const dx=e.clientX-pan.x
@@ -136,11 +250,13 @@ shelf.onpointermove=e=>{
   }
   shelf.scrollLeft=pan.left-dx
 }
-shelf.onpointerup=shelf.onpointercancel=shelf.onlostpointercapture=()=>{
+shelf.onpointerup=shelf.onpointercancel=shelf.onlostpointercapture=e=>{
+  if(move&&move.id===e.pointerId)stopMove(e.type==='pointerup')
   pan=null
   shelf.classList.remove('dragging')
 }
-function drawShelf(){
+function drawShelf(enter=false){
+  stopMove()
   const left=shelf.scrollLeft
   const active=Array.from(shelf.querySelectorAll('.spine')).indexOf(document.activeElement)
   const strip=document.createElement('div')
@@ -149,7 +265,7 @@ function drawShelf(){
   for(let i=0;i<books.length;i+=10){
     const row=make('div','')
     row.className='bookRow'
-    interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10,books.length>1&&i+10>=books.length)
+    interactiveRow(row,document.createElement('canvas'),books.slice(i,i+10),books.length>10,books.length>1&&i+10>=books.length,enter?i:-1)
     strip.append(row)
   }
   shelf.querySelectorAll('.spine').forEach(b=>visibleSpines.unobserve(b))
@@ -170,7 +286,7 @@ function fitStats(){
     const width=el.parentElement.clientWidth
     if(width>0 && el.scrollWidth>width){
       const size=parseFloat(getComputedStyle(el).fontSize)
-      el.style.fontSize=Math.max(14,Math.floor(size*width/el.scrollWidth))+'px'
+      el.style.fontSize=Math.max(11,Math.floor(size*width/el.scrollWidth))+'px'
     }
   }
 }
@@ -181,20 +297,21 @@ function drawTitle(){
   title.setAttribute('aria-label',(prefix?prefix+' ':'')+'reading wrapped '+'2026')
   headline(title,data.name)
 }
-function draw(){
+function draw(enter=false){
   if(!data)return
   drawTitle()
-  drawShelf()
+  drawShelf(enter)
   drawTotals()
 }
 function drawTotals(){
   $('totals').replaceChildren(...statEntries(totals).map(([title,value])=>{
     const box=make('div',title)
+    box.className=title.startsWith('Favorite')?'favoriteStat':'numberStat'
     box.append(make('strong',value));return box
   }))
 }
-function drawHome(){
-  interactiveRow($('illustration'),$('sample'),demo)
+function drawHome(enter=false){
+  interactiveRow($('illustration'),$('sample'),demo,false,true,enter?0:-1)
 }
 small.onchange=()=>{drawHome();draw()}
 function matches(){
@@ -213,6 +330,11 @@ function matches(){
     const b=next[i]
     const card=make('article','')
     const a=make('a',b.title)
+    const cover=make('span','')
+    cover.className='pickCover'
+    cover.setAttribute('aria-hidden','true')
+    cover.append(clothCover(b))
+    a.prepend(cover)
     a.target='_blank';a.rel='noreferrer'
     a.href=bookPage(b)
     const skip=make('button','I know this one')
@@ -234,8 +356,13 @@ function matches(){
     reason.className='reason'
     const summary=make('p',recommendationCopy(b))
     summary.lang='en'
-    if(!b.copy)requestEdition(b).then(info=>{
-      if(summary.isConnected)summary.textContent=recommendationCopy(b,info)
+    requestEdition(b).then(async info=>{
+      if(!summary.isConnected)return
+      if(!b.copy)summary.textContent=recommendationCopy(b,info)
+      const url=info.editionCover||b.cover
+      const image=url&&await coverImage(url)
+      if(!image||!cover.isConnected)return
+      cover.replaceChildren(image.cloneNode())
     })
     body.append(summary,reason,skip)
     card.append(head,body)
@@ -297,7 +424,9 @@ function show(result,{prepared=false}={}){
   $('rating').value=String(data.books[0].rating||0)
   updateDetails()
   shelf.scrollLeft=0
-  draw();fitStats();matches();window.scrollTo(0,0)
+  setOrdering(false)
+  $('reorder').hidden=data.books.length<2
+  draw(true);fitStats();matches();window.scrollTo(0,0)
 }
 let pendingImport
 function startLoading(){
@@ -392,6 +521,8 @@ async function prepareShelf(result,controller){
   $('results').focus({preventScroll:true})
 }
 function home(){
+  clearPreview()
+  setOrdering(false)
   resetDraft()
   revision++;data=null;$('welcome').hidden=false;$('results').hidden=true
   $('url').value='';$('error').hidden=true;window.scrollTo(0,0)
@@ -654,6 +785,8 @@ const picker=$('storyPicker')
 let selection
 function chooseStoryBooks(){
   $('preview').close()
+  $('pickerTitle').textContent=poster?'choose poster books':'choose story books'
+  $('storyApply').textContent=poster?'preview poster':'preview story'
   const draft=new Set(selection||data.books.slice(0,12).map((_,i)=>i))
   const search=$('storySearch')
   search.value=''
@@ -706,20 +839,97 @@ function chooseStoryBooks(){
   }
   search.oninput();refresh();picker.showModal()
 }
-$('chooseStory').onclick=$('changeStory').onclick=chooseStoryBooks
-$('download').onclick=previewStory
+let poster=false,theme='original',renderId=0
+const includeStats={story:true,poster:false}
+const preview=$('preview')
+$('chooseStory').onclick=()=>{poster=false;chooseStoryBooks()}
+$('changeStory').onclick=chooseStoryBooks
+$('download').onclick=$('storyFormat').onclick=()=>{poster=false;previewStory()}
+$('poster').onclick=$('posterFormat').onclick=()=>{poster=true;previewStory()}
+$('showStats').onchange=e=>{
+  includeStats[poster?'poster':'story']=e.target.checked
+  previewStory()
+}
+for(const [name,background] of Object.entries(papers)){
+  const dot=make('input','')
+  dot.type='radio'
+  dot.name='paper'
+  dot.title=name
+  dot.setAttribute('aria-label',name)
+  dot.checked=theme===name
+  dot.style.backgroundColor=background
+  dot.onchange=()=>{theme=name;previewStory()}
+  $('papers').append(dot)
+}
+
+// A4 at 300 dpi. Canvas PNG encoders may omit the pHYs chunk or set it to 96 dpi.
+async function printDensity(blob){
+  const tag=0x70485973
+  const density=new Uint8Array([0, 0, 0, 9, 112, 72, 89, 115, 0, 0, 46, 35, 0, 0, 46, 35, 1, 120, 165, 63, 118])
+  const parts=[blob.slice(0,33),density]
+  let offset=33
+  while(offset+12<=blob.size){
+    const chunk=new DataView(await blob.slice(offset,offset+8).arrayBuffer())
+    const type=chunk.getUint32(4)
+    if(type===0x49444154)break
+    const next=offset+chunk.getUint32(0)+12
+    if(type!==tag)parts.push(blob.slice(offset,next))
+    offset=next
+  }
+  return new Blob([...parts,blob.slice(offset)],{type:'image/png'})
+}
+function clearPreview(){
+  renderId++
+  const link=$('save')
+  if(link.href.startsWith('blob:'))URL.revokeObjectURL(link.href)
+  link.removeAttribute('href')
+  $('storyImage').removeAttribute('src')
+}
+preview.addEventListener('close',clearPreview)
 async function previewStory(){
+  const id=++renderId
+  const forPrint=poster
+  const showStats=includeStats[poster?'poster':'story']
+  $('showStats').checked=showStats
+  $('storyFormat').setAttribute('aria-pressed',!poster)
+  $('posterFormat').setAttribute('aria-pressed',poster)
+  $('dimensions').textContent=poster?'2480 × 3508 px at 300 dpi':'1080 × 1920 px'
+  $('colorName').textContent=theme
+  const a=$('save'),image=$('storyImage')
+  const old=a.href
+  a.removeAttribute('href')
+  a.setAttribute('aria-disabled','true')
+  a.textContent='preparing'
+  $('exportNote').textContent=''
   await ready
-  const chosen=storyBooks(data.books,selection)
-  const canvas=story(chosen,totals,data.name)
-  $('storyImage').alt='story with '+chosen.map(b=>b.title).join(', ')
-  const a=$('save')
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
-  if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href)
-  $('storyImage').src=a.href=URL.createObjectURL(blob)
-  if(!$('preview').open)$('preview').showModal()
+  if(id!==renderId)return
+  try{
+    const chosen=storyBooks(data.books,selection)
+    const canvas=story(chosen,totals,data.name,{theme,poster:forPrint,showStats})
+    let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+    if(!blob)throw Error('PNG encoding failed')
+    if(forPrint)blob=await printDensity(blob)
+    if(id!==renderId)return
+    image.alt=(poster?'poster':'story')+' with '+chosen.map(b=>b.title).join(', ')
+    a.download=poster?'Reading-Wrapped-2026-A4.png':'Reading-Wrapped-2026.png'
+    image.src=a.href=URL.createObjectURL(blob)
+    a.removeAttribute('aria-disabled')
+    a.textContent='save png'
+    $('exportNote').textContent=poster?'print at actual size on a4 paper.':'press and hold the image to save it on your phone.'
+  }catch{
+    if(id!==renderId)return
+    a.textContent='unable to save'
+    image.removeAttribute('src')
+    $('exportNote').textContent='couldn’t create the image. try selecting fewer books.'
+  }finally{
+    if(old.startsWith('blob:'))URL.revokeObjectURL(old)
+  }
+  if(!preview.open){
+    if(!data||$('results').hidden||document.querySelector('dialog[open]'))return clearPreview()
+    preview.showModal()
+  }
 }
 // Start while lettering and the shelf canvas are being prepared.
 if(!$('welcome').hidden)demo.forEach(b=>warmCover(b))
 await ready
-drawHome()
+drawHome(true)

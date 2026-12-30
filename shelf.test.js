@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readYear,readWant,editionSignals,editionCover,shortDescription} from './goodreads.js'
-import {profileId,parseCSV,stats,exclusions,storyBooks,includeLibrary} from './public/books.js'
+import {profileId,parseCSV,stats,exclusions,moveBook,storyBooks,includeLibrary} from './public/books.js'
 import {catalogue} from './public/catalogue.js'
 import {candidates,bookPage,picks,swapPick,extractTopics,catalogueSummary,normalize,topics} from './public/picks.js'
 
@@ -455,4 +455,13 @@ test('recommendation blurbs stay in English even when the edition is translated'
     const line=recommendationCopy(candidate)
     assert.ok(line&&!line.includes('undefined')&&!/\p{Script=Greek}/u.test(line),candidate.title)
   }
+})
+
+test('reordering keeps chosen books across tiles and updates the default row',()=>{
+  const books=Array.from({length:25},(_,id)=>({id}))
+  const selected=moveBook(books,24,0,new Set([1,4,24]))
+  assert.deepEqual(storyBooks(books,selected).map(book=>book.id),[24,1,4])
+  assert.equal(moveBook(books,0,18),undefined)
+  assert.deepEqual(storyBooks(books).map(book=>book.id),Array.from({length:12},(_,i)=>i))
+  assert.equal(books.length,25)
 })

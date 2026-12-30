@@ -36,11 +36,13 @@
 <button id="cancelLoading">cancel</button>
 </section>
 <section id="results" tabindex="-1" hidden>
-<button class="back">start over</button>
+<div class="shelfTools"><button class="back">start over</button>
+<button id="reorder" aria-pressed="false" aria-controls="shelf">reorder books</button></div>
+<div id="orderHint" role="status" hidden></div>
 <h1><canvas id="resultTitle" role="img"></canvas></h1>
 <div id="shelf" role="region" aria-label="bookshelf"></div>
 <div id="totals"></div>
-<div class="controls"><button id="download" class="cta">save instagram story</button><button id="chooseStory">choose story books</button><button id="addAnother" aria-haspopup="dialog" hidden>add another book</button><button id="edit">edit my shelf</button></div>
+<div class="controls"><button id="download" class="cta">save instagram story</button><button id="poster" aria-haspopup="dialog">printable poster</button><button id="chooseStory">choose books</button><button id="addAnother" aria-haspopup="dialog" hidden>add another book</button><button id="edit">edit my shelf</button></div>
 <p class="note" id="details"></p>
 <section class="recommend">
 <h2>what to read in 2027</h2>
@@ -92,7 +94,8 @@
 <p>we look for your 2026 year in books, dated entries on your read shelf and public challenge lists. a public profile can still require sign-in to see the books. check your book list in a private browser window while signed out.</p>
 <p>each title appears once, even if you reread it. we keep the annual total reported by goodreads. missing a book? check that it’s marked read with a finish date in 2026. we skip titles on your want to read shelf when goodreads makes it available.</p>
 <p>for more personal picks, add your library csv in edit my shelf. we use highly rated books from every year and skip books already on your shelves.</p>
-<p>tap a spine for details. your story starts with the first 12 books. choose up to 16 in shelf order and keep your full-year stats.</p>
+<p>tap a spine for details. select “reorder books” and drag a book or use the left and right arrow keys. select “done” to scroll again.</p>
+<p>your story and a4 poster start with the first 12 books. choose up to 16 in shelf order, pick a paper color and decide whether to include your full-year stats.</p>
 <p>if goodreads blocks automatic import, try a public 2026 challenge link. on desktop, you can also copy your year in books page and paste it here when prompted. you can also use your <a href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">library export</a>. the file stays in your browser.</p>
 <p class="note">book data adapted from <a href="https://github.com/zygmuntz/goodbooks-10k" target="_blank" rel="noreferrer">goodbooks-10k by zygmunt zając</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">cc by-sa 4.0</a>.</p>
 <button class="upload">use a goodreads csv</button>
@@ -106,10 +109,20 @@
 <p id="storyEmpty" hidden>no books found</p>
 <button id="storyApply" class="cta">preview story</button>
 </dialog>
-<dialog id="preview"><button class="close" aria-label="Close">×</button>
-<img id="storyImage" alt="Your 2026 Instagram Story preview">
+<dialog id="preview" aria-label="design your print"><button class="close" aria-label="close">×</button>
+<div class="printFrame"><img id="storyImage" alt="your shelf"></div>
+<div class="printTools">
+<div id="formats" role="group" aria-label="image format">
+<button id="storyFormat" aria-pressed="true">instagram story</button>
+<button id="posterFormat" aria-pressed="false">a4 poster</button>
+</div>
+<div class="note" id="dimensions"></div>
+<fieldset id="papers"><legend>paper color</legend></fieldset>
+<div id="colorName" aria-live="polite"></div>
+<label class="showStats"><input type="checkbox" id="showStats" checked>show stats</label>
 <div class="controls"><a class="cta" download="Reading-Wrapped-2026.png" id="save">save png</a><button id="changeStory">choose books</button></div>
-<p class="note">Press and hold the image to save it on your phone.</p></dialog>
+<p class="note" id="exportNote" role="status"></p>
+</div></dialog>
 <dialog id="editor"><button class="close" aria-label="Close">×</button><h2>edit my shelf</h2>
 <button id="manageBooks" hidden>add or edit books</button>
 <label>Display name<input maxlength="38" id="name" placeholder="Your name"></label>

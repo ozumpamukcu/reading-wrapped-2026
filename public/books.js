@@ -124,6 +124,14 @@ export function stats({books,pages,average,reportedCount}) {
     favorite:best?.title||'', author:author||''}
 }
 
+// The picker stores positions. Keep an explicit selection attached to the
+// same books when reordering. An untouched picker follows the new first 12.
+export function moveBook(books,from,to,selection){
+  const keep=selection&&new Set([...selection].map(i=>books[i]))
+  books.splice(to,0,books.splice(from,1)[0])
+  return keep&&new Set(books.flatMap((book,i)=>keep.has(book)?[i]:[]))
+}
+
 export const storyLimit=16
 export function storyBooks(books,selection){
   const chosen=selection&&books.filter((_,i)=>selection.has(i))

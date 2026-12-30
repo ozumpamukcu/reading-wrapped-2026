@@ -145,46 +145,124 @@ function typeset(c,text,face,size,x,y,width,height,color,align='center'){
   c.restore()
 }
 
+// Twelve head designs and four type layouts. Sample the palette, never a crop
+// of the cover (cover lettering would compete with the spine title).
+function headPrint(c,style,base,accent,color){
+  const rect=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
+  const fill=(d,t)=>path(c,d,t)
+  const line=(d,t,w=1)=>path(c,d,null,t,w)
+  switch(style){
+    case 0:return 14 // cloth
+    case 1:
+      rect(0,0,60,14,accent)
+      rect(0,17,60,1.5,color)
+      return 29
+    case 2:
+      for(const x of [6,54])rect(x,0,.75,360,color)
+      for(const y of [12,15])rect(6,y,48,1,color)
+      return 26
+    case 3:
+      rect(0,0,60,37,accent)
+      oval(c,30,17,11,11,base)
+      return 47
+    case 4:
+      rect(0,0,60,40,accent)
+      fill('M0 23L14 14L33 29L49 9L60 18V44H0Z',color)
+      fill('M0 31L14 24L29 37L49 25L60 30V45H0Z',base)
+      return 48
+    case 5:
+      oval(c,33,24,15,14,accent)
+      rect(0,24,60,19,base)
+      for(let y=24;y<43;y+=4)line('M0 '+y+'q8 -3 15 0t15 0t15 0t15 0',color,1.4)
+      return 53
+    case 6:
+      fill('M0 0H60V39Q12 39 0 0',accent)
+      fill('M0 7Q27 10 35 40H0Z',color)
+      return 50
+    case 7:
+      line('M7 43Q24 33 46 10',color,1.6)
+      for(let i=0;i<4;i++){
+        oval(c,15+i*8,31-i*7,4,9,i%2?accent:color,-.22)
+        oval(c,24+i*8,38-i*7,9,3.2,i%2?color:accent,-.12)
+      }
+      return 52
+    case 8:
+      rect(0,0,60,40,accent)
+      for(let i=-4;i<=4;i++)line('M30 42L'+(30+i*11)+' 0',base,2)
+      oval(c,30,41,16,14,base)
+      rect(0,40,60,4,base)
+      return 50
+    case 9:
+      for(let i=-2;i<8;i++)line('M'+(9*i)+' 1l-12 13 12 12',accent,4)
+      return 36
+    case 10:
+      for(let i=0;i<4;i++){
+        const x=8+i*5
+        line('M'+x+' 44V30a'+(30-x)+' '+(30-x)+' 0 0 1 '+(60-x*2)+' 0V44',i%2?accent:color,2.2)
+      }
+      return 55
+    case 11:
+      for(let i=0;i<18;i++)if((i+Math.floor(i/6))%2)rect(i%6*10,Math.floor(i/6)*10,10,10,accent)
+      return 40
+  }
+}
 function editionType(c,b,s){
-  const {hash,title,w,h}=s
+  const {hash,title,w,h,base}=s
   const by=b.author?.trim()
   const color=b.foreground||black
   const accent=b.accent||['#873942','#335963','#884724','#39453c','#784556'][hash%5]
-  const variant=(hash>>>6)%8
-  const face=['Garamond','Narrow','Block','Moda','Sans','Poster','Soft','Garamond'][hash%8]
-  const line=['Block','Poster','Narrow'].includes(face)?title.toUpperCase():title
-  const authorFace=['Garamond','Sans','Narrow','Soft'][(hash>>>13)%4]
-  const end=h-(b.publisher?.trim()?44:17)
-  const inset=16,pad=Math.max(4,w*.11)
-  // Work in the final spine dimensions, before the artwork's aspect ratio
-  // can distort the type. Both lines run from head to tail.
+  const reverse=b.accentInk||ivory
+  // Spread successive volumes of a series across different faces and layouts.
+  const seed=Math.imul(hash^(hash>>>16),0x45d9f3b)
+  const design=(seed^(seed>>>16))>>>0
+  const face=['Garamond','Narrow','Block','Moda','Sans','Poster','Soft','Garamond','Hand','Tall'][(design>>>9)%10]
+  const line=['Block','Poster','Narrow','Tall'].includes(face)?title.toUpperCase():title
+  const authorFace=['Garamond','Sans','Narrow','Soft'][(design>>>13)%4]
+  const end=h-(b.publisher?.trim()?44:16)
+  const inset=headPrint(c,design%12,base,accent,color)*h/360
+  const pad=Math.max(4,w*.13)
+  const variant=(design>>>6)%4
   c.save()
   c.scale(60/w,360/h)
   c.translate(w,0)
   c.rotate(Math.PI/2)
-  const titleSize=Math.min(34,w*.72)
+  const titleSize=Math.min(35,w*.74)
   const bySize=Math.min(18,w*.48)
-  if(by && w>=48 && (variant===3||line.length+by.length>42)){
-    const height=w-2*pad
-    typeset(c,line,face,titleSize,inset,pad,end-inset,height*.56,color,'start')
-    typeset(c,by,authorFace,bySize,inset,pad+height*.67,end-inset,height*.33,color,'end')
+  const height=w-2*pad
+  let foot=color
+  if(by && variant===3 && w>=37){
+    typeset(c,line,face,titleSize,inset,pad,end-inset,height*.57,color,'start')
+    typeset(c,by,authorFace,bySize,inset,pad+height*.66,end-inset,height*.34,color,'end')
   }else{
     c.font=bySize+'px '+authorFace
-    const authorSpace=by?Math.min((end-inset)*.44,Math.max(65,c.measureText(by).width)):0
-    const split=end-authorSpace
-    const band=by&&[1,4,5].includes(variant)
+    const authorSpace=by?Math.min((end-inset)*.38,Math.max(58,c.measureText(by).width)):0
+    const first=by&&variant===2
+    const band=by&&variant!==0
+    const split=first?inset+authorSpace:end-authorSpace
     if(band){
       c.fillStyle=accent
-      c.fillRect(split-10,0,h-split+10,w)
+      if(first)c.fillRect(inset-6,0,authorSpace+15,w)
+      else{c.fillRect(split-9,0,h-split+9,w);foot=reverse}
     }
-    typeset(c,line,face,titleSize,inset,pad,split-inset-(by?23:0),w-pad*2,color,'start')
-    typeset(c,by,authorFace,bySize,split,pad,authorSpace,w-pad*2,band?b.accentInk||ivory:color)
-    c.restore()
-    return band?b.accentInk||ivory:color
+    const start=first?split+19:inset
+    typeset(c,line,face,titleSize,start,pad,end-inset-authorSpace-(by?19:0),height,color,variant===0?'center':'start')
+    typeset(c,by,authorFace,bySize,first?inset:split,pad,authorSpace,height,band?reverse:color)
   }
   c.restore()
-  return color
+  return foot
 }
+
+// Penguin Books imprint, from https://www.penguin.co.uk/ (publisher trademark).
+const penguinMark=[
+  ["m33.3186.558669c-31.97969.066441-33.3314149 39.947031-33.31857324 47.269631.04075834 22.2233 9.09245324 46.7878 33.48997324 46.7386 24.3902-.0458 33.3464-24.7967 33.3085-47.0189-.0145-7.3248-1.5064-47.052423-33.4799-46.989331", "#1c1c1b"],
+  ["m33.4897 93.2297c-23.172.0474-29.42754-24.5974-29.46774-45.7069-.01284-6.9568-1.18478-45.80227 29.19134-45.86257 30.3745-.06198 29.5381 38.98727 29.561 45.94577.0379 21.1179-6.1071 45.5868-29.2846 45.6237", "#1c1c1b"],
+  ["m33.4897 93.2297c-23.172.0474-29.42754-24.5974-29.46774-45.7069-.01284-6.9568-1.18478-45.80227 29.19134-45.86257 30.3745-.06198 29.5381 38.98727 29.561 45.94577.0379 21.1179-6.1071 45.5868-29.2846 45.6237", "#ff6401"],
+  ["m48.7713 36.896c-2.7196-4.3411-6.5414-9.4655-6.9685-14.7339-.2663-3.3103-.0715-7.0093-2.2981-9.7368-.6499-.7995-1.5606-1.5298-2.4684-2.001-.9754-.50588-2.2205-.8286-3.3243-.8286-1.0329 0-2.072.16136-3.0591.4601-1.1725.3534-2.3339.771-3.551.9419-1.4098.1965-2.5438.1256-3.9173-.1798-.8191-.1831-1.0441-.2473-1.8632-.4243-.4522-.0983-1.6783-.45452-2.0691-.0721-.9241.9269 1.0357 2.0469 1.6242 2.4645 1.2841.9313 1.8145 1.2423 3.039 2.2948 1.651 1.436 2.9642 3.1451 3.47 5.2835.1429.6158.1915 1.2428.1971 1.8832.1228 9.2321-15.2872 18.2972-15.0767 34.6508.0715 5.7849 3.1591 6.7346 3.1217 3.5286-.0542-3.8089 1.2986-7.9233 2.7006-11.4547.325-.8158 1.3612-1.0614 1.129.3534-.3613 2.2389-1.2814 6.1143-1.1954 12.4318.0139 1.5243.1111 3.0619.3249 4.5778.1798 1.2094.4456 2.4142.7962 3.5962.297.9905.6829 1.9447 1.1613 2.8554.3892.7196.8364 1.4075 1.3641 2.0312.5142.6141 1.0686 1.0658 1.6906 1.5533.3612.2886.7699.5376.9441.9977.2513.6605-.6019.9291-1.0468 1.134-.4908.2205-.9202.4678-1.3842.6945-.6649.3227-1.3271.6706-1.9748 1.0263-.3964.2278-.8486.3612-1.2328.6281-.3796.2456-.5739.6599.0229.7481.268.0514.5583-.0251.8392-.0402.4651-.0145.9642-.0798 1.4092.0916.6041.2384.574.8169.5969 1.3791.0251.6119.4444.8096.9899.6611.6214-.1765 1.0586-.6589 1.5432-1.062.3546-.297.7449-.6041 1.153-.8135.8336-.4159 1.8269-.2764 2.7224-.2334.4942.0263 1.1954.2373 1.5985-.1658.4104-.4165.1134-1.1211-.0686-1.575-.1681-.4361-.3786-.8537-.5935-1.268-.1-.1899-.2373-.359-.3222-.555-.3451-.8062 2.4561-1.412 2.8598-1.5298 1.364-.3635 2.79-.6885 4.1914-.7985 1.3355-.1178 2.8062-.1256 4.0635.3959.5422.2256.9821.6097 1.3389 1.0642.2055.2484.6711 1.0011.2563 1.3076-.6471.4735-1.3205.8833-1.9436 1.3836-.3992.3076-.7811.6303-1.1211 1.0167-.2535.2814-.3222.7872.1921.7554.6811-.0313 1.3634-.0687 2.039-.072.4858-.0023 1.0111.067 1.4221.3428.665.4545.8107 1.4249 1.5639 1.7956.2077.105.4651.105.6901.0363.4941-.1536.7219-.665.9882-1.0642.2451-.3557.4908-.7135.8822-.9291.2412-.1323.5187-.1837.7956-.1837.4964 0 .9955.009 1.4919.0603.3936.0514.9285.2334 1.2763-.0318.6555-.5103-1.0736-1.6465-1.4215-1.8659-.7878-.4914-1.9145-1.0106-2.1624-2.0257-.2836-1.1909.2965-2.4321.8006-3.4801.5254-1.1122 1.2412-2.1306 1.6471-3.3008.3847-1.0709.6711-2.1865.8342-3.3193.8632-6.1841-.5751-12.7657-2.3785-18.6696-.2161-.7063-.4869-1.4103-.7013-2.1166-.3121-1.1156.7699-1.3796 1.3244-.297.5276 1.0468 3.9893 7.7016 5.0021 12.6468.637 3.1573 3.0116 3.2824 2.9424-2.3126-.0921-8.1115-3.1473-13.9695-6.8977-19.9314", "#1c1c1b"],
+  ["m45.9142 61.3073c.4193 4.0809.8716 11.1209-4.1115 11.3599-1.3205.0631-2.9626-.8604-5.4086-.6957-4.1495.2853-5.3851 1.8754-8.7753 1.2669-1.9425-.3445-3.3752-1.4417-4.1914-3.3216-.9258-2.1395-1.005-4.5627-1.1536-6.8602-.1563-2.565-.1563-5.1518-.0055-7.7195.1144-1.8554.3076-3.7068.5533-5.5532.4059-3.0625 1.0563-6.0842 1.7548-9.0902.6114-2.6482 1.2535-5.3042 2.3975-7.7927.8392-1.8146 2.0842-3.5638 3.9323-4.4896 2.0134-1.0066 4.8318-1.0809 6.8128-.0681 4.4851 2.3004 4.3746 7.6531 4.5175 12.0025.1133 3.3506.5276 6.7927 1.1362 10.088.6639 3.6621 2.1546 7.1483 2.5415 10.8735", "#fff"],
+  ["m38.6603 16.4264c.919 1.0754.862 5.5158-.6444 7.0535-.8771.9017-2.3667 1.0184-3.5387 1.1853-1.2987.1843-2.5689.4701-3.8502.7895-1.2206.2976-1.1357-.9922.0379-1.9151 1.7549-1.3752 6.1584-1.9854 7.2198-7.1132.0369-.1943.2513-.6141.7756 0", "#fff"],
+  ["m32.2771 17.59c1.2261.7995 2.9815.2825 3.915-1.1558.9336-1.4382.6957-3.25-.5371-4.0501-1.2289-.7951-2.9871-.2792-3.9234 1.1569-.9307 1.4299-.6879 3.2467.5455 4.049", "#fff"],
+  ["m33.4357 14.7944c.4534-.6751 1.2669-.9224 1.809-.555.5327.3685.5969 1.2104.1363 1.8877-.4584.6728-1.2663.9212-1.8035.5561-.5427-.3707-.6018-1.2161-.1418-1.8888", "#1c1c1b"]
+]
 function jacket(c,b,s){
   const {title,key,hash}=s, author=b.author
   const txt=(...a)=>print(c,...a)
@@ -194,10 +272,12 @@ function jacket(c,b,s){
   const stamp=(name,y,size,color)=>label(c,name,30,y,'Garamond',size,47,color)
   const rand=randomFor(hash)
   function penguin(y){
-    c.save();c.translate(30,y)
-    oval(c,0,0,13,14,'#e7772e');oval(c,0,0,9,12,ivory)
-    fill('M-4 8C-9 3 -5 -3 -4 -7Q-2 -12 3 -9L6 -7L3 -6Q3 -3 7 2Q6 5 4 2L4 8L6 10L0 9L-6 10Z',black)
-    oval(c,1,2,3.4,5,ivory);oval(c,1,-7,1,1,ivory);c.restore()
+    c.save()
+    c.translate(30,y)
+    c.scale(Math.min(.38,23/s.w),.32)
+    c.translate(-33.5,-47.5)
+    for(const [shape,tone] of penguinMark)fill(shape,tone)
+    c.restore()
   }
   function tree(x,y,scale,cloud){
     c.save();c.translate(x,y);c.scale(scale,scale)
@@ -469,6 +549,14 @@ function jacket(c,b,s){
         const imprints=[[/faber/i,'ff'],[/harpercollins/i,'HC'],[/harper perennial/i,'Perennial'],[/vintage/i,'Vintage'],[/knopf/i,'Knopf'],[/bloomsbury/i,'Bloomsbury'],[/simon & schuster/i,'S&S'],[/can yayın/i,'Can'],[/macmillan/i,'Macmillan'],[/penguin/i,'Penguin'],[/yapı kredi/i,'YKY'],[/scribner/i,'Scribner'],[/random house/i,'RH'],[/houghton mifflin/i,'HMH'],[/gallimard/i,'Gallimard']]
         const imprint=imprints.find(([pattern])=>pattern.test(pub))?.[1]||pub.replace(/\b(books|publishing|publishers|press|verlag)\b/ig,'').trim()||pub
         if(imprint==='Penguin')penguin(336)
+        else if(imprint==='HC'){
+          // HarperCollins flame and waves in two inks.
+          fill('M22 335C12 325 29 324 23 317C38 326 19 328 22 335M28 336C21 329 39 325 31 317C51 327 31 329 34 336Q45 327 42 323Q52 333 36 337Z','#ef4236')
+          for(const y of [340,345,350])stroke('M15 '+y+'q7 -3 15 0t15 0',color===ivory?ivory:'#2265a7',2.5)
+        }else if(/^anchor( books)?$/i.test(pub)){
+          oval(c,30,325,4,4,color)
+          stroke('M30 326V349M22 331H38M17 339Q30 358 43 339M17 345V338L23 340M37 340L43 338V345',color,2.5)
+        }else if(imprint==='ff')stamp('ff',334,33,color)
         else if(imprint.length<=12)stamp(imprint,336,imprint.length<4?23:15,color)
         else{
           const parts=imprint.split(' ')
@@ -495,6 +583,12 @@ function spine(c,b,s){
   if(b.photo)c.drawImage(b.photo,0,0,60,360)
   else {
     jacket(c,b,s)
+    // Lightly worn edges and flecks of unprinted stock.
+    for(let i=0;i<145;i++){
+      const edge=i<70
+      const x=edge?(i%2?59:1)+rnd()*3-1.5:rnd()*60
+      oval(c,x,rnd()*360,rnd()*.9,rnd()*(edge?2.4:.85),edge?'#fffae951':'#fff9e522')
+    }
     // Uneven pigment and pen strokes within the boards.
     for(let i=0;i<95;i++){
       const x=60*rnd(),y=rnd()*385-55
@@ -519,6 +613,7 @@ function inkTexture(c,scale){
       const idx=(y*w+x)*4
       const a=Math.round(x+waveY[y]+(rnd()-.5)*.49*scale)
       const b=Math.round(y+waveX[x]+(rnd()-.5)*.54*scale)
+      if(a<0||b<0||a>=w||b>=h)continue
       const pos=(b*w+a)*4
       if(!src[pos+3]&&!src[idx+3])continue
       const grain=(rnd()+rnd()-1)*17
@@ -534,18 +629,18 @@ function layout(books){
   const height=Math.max(...specs.map(s=>s.h))+12
   return {specs,width,height}
 }
-export function paint(canvas,books,tile=false,lean=books.length>1){
+export function paint(canvas,books,tile=false,lean=books.length>1,{separate=false,printSize=false}={}){
   const {specs,width,height:natural}=layout(books)
   const height=tile?372:natural
   const pad=tile?1.6:7
   // Rotate the last volume as one object. Leave room for its foot on the right.
   const angle=lean?-5.5*Math.PI/180:0
   const span=width+2*pad-specs.at(-1).h*Math.sin(angle)
-  const scale=tile?2.25:Math.min(4,2300/span)
+  const scale=printSize?Math.min(5,2850/span):tile?2.25:Math.min(4,2300/span)
   canvas.width=Math.ceil(span*scale)
   canvas.height=Math.ceil(height*scale)
-  const c=canvas.getContext('2d',{willReadFrequently:true})
-  c.scale(scale,scale)
+  const c=separate?null:canvas.getContext('2d',{willReadFrequently:true})
+  c?.scale(scale,scale)
   let x=pad
   const skew=[-1.8,-1.2,0,1.5,2.4,1.8,1.2,.3,-.8,-1.6]
   const bounds=[]
@@ -555,6 +650,20 @@ export function paint(canvas,books,tile=false,lean=books.length>1){
                 :height-s.h-6+(s.hash%5-2)*1.3
     bounds.push({left:x*scale/canvas.width,top:y*scale/canvas.height,
       width:s.w*scale/canvas.width,height:s.h*scale/canvas.height,base:s.base,turn})
+    if(separate){
+      const art=document.createElement('canvas')
+      art.width=Math.ceil((s.w+2)*scale)
+      art.height=Math.ceil((s.h+2)*scale)
+      const brush=art.getContext('2d',{willReadFrequently:true})
+      brush.scale(scale,scale)
+      brush.translate(1,1)
+      spine(brush,books[i],s)
+      if(!books[i].photo)inkTexture(brush,scale)
+      bounds[i].art=art
+      bounds[i].shift=turn?0:skew[i%skew.length]/s.h
+      x+=s.w+.8
+      return
+    }
     c.save();c.translate(x,y)
     if(turn)c.rotate(turn)
     else{
@@ -563,7 +672,7 @@ export function paint(canvas,books,tile=false,lean=books.length>1){
     }
     spine(c,books[i],s);c.restore();x+=s.w+.8
   })
-  if(!books.some(b=>b.photo))inkTexture(c,scale)
+  if(c&&!books.some(b=>b.photo))inkTexture(c,scale)
   return bounds
 }
 // Share in-flight downloads and decoded covers between the shelf and dialog.
@@ -600,7 +709,7 @@ export async function tint(b){
       const rgb=[p[j],p[j+1],p[j+2]]
       const key=rgb.map(x=>Math.round(x/36)).join()
       const group=bucket.get(key)||{score:0,rgb}
-      group.score+=(j/4%32<5?3:1)
+      group.score+=j/4%32<5?3:(j<32*4*8||j>=32*4*40)?2:1
       bucket.set(key,group)
     }
     const colors=[...bucket.values()].sort((a,b)=>b.score-a.score).map(x=>x.rgb)
@@ -637,7 +746,7 @@ export function ownerLine(name){
   const owner=name?.trim().replaceAll('İ','i').toLowerCase()
   return owner?owner+'’s':''
 }
-export function headline(canvas,name){
+export function headline(canvas,name,ratio=1){
   const c=canvas.getContext('2d')
   const owner=ownerLine(name)
   c.font='130px Garamond'
@@ -650,8 +759,9 @@ export function headline(canvas,name){
   const width=letters.reduce((sum,item)=>sum+item.advance,0)
   const scale=Math.min(1,1400/(width||1))
   const offset=owner?Math.ceil((/[gjpqy]/.test(owner)?190:141)*scale):0
-  canvas.width=1490
-  canvas.height=258+offset
+  canvas.width=1490*ratio
+  canvas.height=(258+offset)*ratio
+  c.scale(ratio,ratio)
   c.drawImage(wordmark,0,offset,1490,258)
   if(!owner)return
   c.save()
@@ -673,31 +783,76 @@ export function headline(canvas,name){
   }
   c.restore()
 }
-export function story(group,stats,name){
+export function clothCover(book){
   const canvas=document.createElement('canvas')
-  canvas.width=1080;canvas.height=1920
+  canvas.width=432
+  canvas.height=648
   const c=canvas.getContext('2d')
-  c.fillStyle='#fffdf7';c.fillRect(0,0,1080,1920)
+  c.scale(3,3)
+  c.fillStyle=stock[Number(book.id)%stock.length]||stock[0]
+  c.fillRect(0,0,144,216)
+  const fold=c.createLinearGradient(0,0,13,0)
+  ;[[0,'#0003'],[.45,'#fff3'],[.65,'#0002'],[1,'#0000']].forEach(v=>fold.addColorStop(...v))
+  c.fillStyle=fold
+  c.fillRect(0,0,13,216)
+  typeset(c,book.title.toLowerCase(),'Garamond',25,16,27,116,93,black)
+  typeset(c,book.author.toLowerCase(),'Sans',12,16,157,116,35,black)
+  c.globalAlpha=.07
+  c.fillStyle=c.createPattern(paper,'repeat')
+  c.fillRect(0,0,144,216)
+  return canvas
+}
+export const papers={
+  original:'#fffdf7',
+  'strawberry milk':'#ffdce6',
+  butter:'#fff0ad',
+  'blue hour':'#d6e6fa',
+  midnight:'#181921'
+}
+export function story(group,stats,name,{theme='original',poster=false,showStats=!poster}={}){
+  const canvas=document.createElement('canvas')
+  canvas.width=poster?2480:1080
+  canvas.height=poster?3508:1920
+  const c=canvas.getContext('2d')
+  const color=theme==='midnight'?ivory:ink
+  c.fillStyle=papers[theme]
+  c.fillRect(0,0,canvas.width,canvas.height)
+  const scale=canvas.width/1080
+  const height=canvas.height/scale
+  c.scale(scale,scale)
   const logo=document.createElement('canvas')
-  headline(logo,name)
-  const titleH=964*logo.height/logo.width
-  c.drawImage(logo,58,343-titleH/2,964,titleH)
+  headline(logo,name,poster?2:1)
+  if(theme==='midnight'){
+    const l=logo.getContext('2d')
+    l.globalCompositeOperation='source-in'
+    l.fillStyle=color
+    l.fillRect(0,0,logo.width,logo.height)
+  }
+  const titleW=poster?880:964
+  const titleH=titleW*logo.height/logo.width
   const row=document.createElement('canvas')
-  paint(row,group)
-  const scale=Math.min(970/row.width,788/row.height)
-  const w=row.width*scale,h=row.height*scale
-  c.drawImage(row,540-w/2,914-h/2,w,h)
-  const items=statEntries(stats)
-  const first=items.filter(([key])=>!key.startsWith('Favorite')).length
-  items.forEach(([key,value],i)=>{
-    const top=i<first
-    const count=top?first:items.length-first
-    const x=count===1?540:count===2?[310,770][top?i:i-first]:[219,540,861][i]
-    const y=top?1430:1605
-    label(c,String(value).toLowerCase(),x,y,'Garamond',top?77:54,top?262:410,ink)
-    label(c,key.toLowerCase(),x,y+56,'Sans',27,258,ink)
-  })
-  c.globalAlpha=.02;c.fillStyle=c.createPattern(paper,'repeat');c.fillRect(0,0,1080,1920)
+  paint(row,group,false,group.length>1,{printSize:poster})
+  const factor=Math.min((poster?932:970)/row.width,(poster&&showStats?620:788)/row.height)
+  const w=row.width*factor,h=row.height*factor
+  const gap=poster?90:125
+  const top=(height-titleH-gap-h-(showStats?(poster?370:430):0))/2
+  c.drawImage(logo,540-titleW/2,top,titleW,titleH)
+  c.drawImage(row,540-w/2,top+titleH+gap,w,h)
+  if(showStats){
+    const items=statEntries(stats)
+    const first=items.filter(([key])=>!key.startsWith('Favorite')).length
+    items.forEach(([key,value],i)=>{
+      const upper=i<first
+      const count=upper?first:items.length-first
+      const x=count===1?540:count===2?[310,770][upper?i:i-first]:[219,540,861][i]
+      const y=top+titleH+gap+h+(poster?120:150)+(upper?0:poster?150:175)
+      label(c,String(value).toLowerCase(),x,y,'Garamond',upper?77:54,upper?262:410,color)
+      label(c,key.toLowerCase(),x,y+56,'Sans',27,258,color)
+    })
+  }
+  c.globalAlpha=.023
+  c.fillStyle=c.createPattern(paper,'repeat')
+  c.fillRect(0,0,1080,height)
   return canvas
 }
 export function statEntries(s){
