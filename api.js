@@ -254,7 +254,17 @@ export async function serve(request,asset,loadBook=fetchText){
     const type=mime[file.split('.').at(-1)]
     if(type&&/^(?:fonts\/)?[\w-]+\.[a-z0-9]+$/.test(file)){
       const body=await asset(file)
-      if(body!=null)return respond(request.method==='HEAD'?null:body,type)
+      if(body!=null){
+        // Only bundled public assets are cacheable; reader/API responses remain no-store.
+        const bytes=typeof body==='string'?new TextEncoder().encode(body):body
+        const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+        const etag='"'+Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')+'"'
+        const notModified=request.headers.get('If-None-Match')?.split(',').some(tag=>tag.trim().replace(/^W\//,'')===etag||tag.trim()==='*')
+        const response=respond(notModified||request.method==='HEAD'?null:body,type,notModified?304:200)
+        response.headers.set('ETag',etag)
+        response.headers.set('Cache-Control',file.endsWith('.woff2')?'public, max-age=86400':'public, max-age=0, must-revalidate')
+        return response
+      }
     }
   }catch{}
   return respond('Not found','text/plain',404)

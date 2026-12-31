@@ -1,7 +1,12 @@
-import {paint,demo,ready,tint,coverImage,clothCover,papers,story,statEntries,headline,ownerLine} from './art.js'
-import {catalogue} from './catalogue.js'
+import {paint,demo,homeReady,ready,tint,coverImage,clothCover,papers,story,statEntries,headline,ownerLine} from './art.js'
 import {uniqueBooks,annualKey,manualBook,profileId,parseCSV,includeLibrary,stats,moveBook,storyBooks,storyLimit,copiedYear} from './books.js'
-import {recommendationCopy,candidates,bookPage,picks,swapPick,catalogueSummary,normalize} from './picks.js'
+// The catalogue and ranking index are not needed to open the home page.
+let pickJob
+function loadPicks(){
+  if(!pickJob)pickJob=import('./picks.js').catch(error=>{pickJob=null;throw error})
+  return pickJob
+}
+const normalize=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const $=s=>document.getElementById(s)
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 let data, totals, skipped=[], revision=0
@@ -103,21 +108,25 @@ async function showBook(book,base,button){
     }
   }
   const summary=$('bookSummary')
-  const copy=sampleBook?.summary||catalogueSummary(book)||book.summary
-  summary.textContent=copy||''
+  summary.textContent=sampleBook?.summary||book.summary||''
   detail.showModal()
   turnCover(button,jacket)
   loadCover()
-  if(copy)return
+  if(sampleBook?.summary)return
+  const module=await loadPicks().catch(()=>null)
+  if(!current())return
+  const copy=module?.catalogueSummary(book)||book.summary
+  if(copy){summary.textContent=copy;return}
   const info=await requestEdition(book)
   if(current()){
-    summary.textContent=info.summary||(info.topics?.length?recommendationCopy({tags:info.topics}):'no summary available')
+    summary.textContent=info.summary||(info.topics?.length&&module?module.recommendationCopy({tags:info.topics}):'no summary available')
   }
 }
 
 // Buttons follow the same geometry as the painted books, even as a tile resizes.
 function interactiveRow(row,canvas,books,tile=false,lean=true,start=-1){
-  const bounds=paint(canvas,books,tile,lean,{separate:true})
+  const sampleRow=row===$('illustration')
+  const bounds=paint(canvas,books,tile,lean,{separate:true,...(sampleRow?{maxWidth:1400}:{})})
   canvas.setAttribute('aria-hidden','true')
   const buttons=bounds.map(({left,top,width,height,base,turn,art,shift},i)=>{
     const button=make('button','')
@@ -146,7 +155,8 @@ function interactiveRow(row,canvas,books,tile=false,lean=true,start=-1){
   })
   row.querySelectorAll('.spine').forEach(b=>visibleSpines.unobserve(b))
   row.replaceChildren(canvas,...buttons)
-  buttons.forEach(b=>visibleSpines.observe(b))
+  // Sample covers are downloaded only when a visitor targets a book.
+  if(!sampleRow)buttons.forEach(b=>visibleSpines.observe(b))
 }
 // Keep horizontal panning as the default, including on touch screens.
 let ordering=false,move=null
@@ -311,14 +321,40 @@ function drawTotals(){
   }))
 }
 function drawHome(enter=false){
-  interactiveRow($('illustration'),$('sample'),demo,false,true,enter?0:-1)
+  const row=$('illustration')
+  const active=[...row.querySelectorAll('.spine')].indexOf(document.activeElement)
+  interactiveRow(row,$('sample'),demo,false,true,enter?0:-1)
+  if(active>=0)row.querySelectorAll('.spine')[active]?.focus({preventScroll:true})
 }
 small.onchange=()=>{drawHome();draw()}
-function matches(){
+let matchVersion=0
+let fullyReady=false
+function prepareArtwork(){
+  return ready().then(()=>{fullyReady=true})
+}
+async function matches(){
+  const id=++matchVersion,currentData=data
   const blocked=[data.blocked||'',...skipped].join('\n')
   const books=[...data.books,...(data.history||[])]
   $('library').hidden=!!data.manual||!!data.demo||data.checked==='CSV'
   document.querySelector('.recommend').hidden=false
+  $('filter').hidden=!!data.manual||!!data.demo || data.checked==='public' || data.checked==='personal' || data.checked==='CSV'
+  $('matches').replaceChildren()
+  $('matchnote').textContent='finding your next reads…'
+  $('matchnote').hidden=false
+  let module
+  try{[module]=await Promise.all([loadPicks(),prepareArtwork()])}
+  catch{
+    if(id===matchVersion&&data===currentData){
+      $('matchnote').textContent='couldn’t load picks. '
+      const retry=make('button','try again')
+      retry.onclick=matches
+      $('matchnote').append(retry)
+    }
+    return
+  }
+  if(id!==matchVersion||data!==currentData)return
+  const {picks,bookPage,swapPick,recommendationCopy}=module
   const next=picks(books,totals.favorite,blocked)
   $('matchnote').textContent=''
   $('matchnote').hidden=true
@@ -427,6 +463,8 @@ function show(result,{prepared=false}={}){
   setOrdering(false)
   $('reorder').hidden=data.books.length<2
   draw(true);fitStats();matches();window.scrollTo(0,0)
+  // If full artwork was still loading, repaint the current shelf with its proper fonts.
+  if(!fullyReady)prepareArtwork().then(()=>{if(data===result){draw();fitStats()}})
 }
 let pendingImport
 function startLoading(){
@@ -651,7 +689,15 @@ $('reset').onclick=()=>{delete data.books[$('chosen').value].photo;draw();$('cho
 // The manual shelf is local to this tab. A draft can be closed and reopened
 // before creating the shelf. Editing an existing result works on a copy.
 const manualDialog=$('manualShelf')
-const suggestions=new Map([...catalogue,...candidates,...demo].map(b=>[normalize(b.title),b]))
+let suggestions=new Map(demo.map(b=>[normalize(b.title),b])),suggestionJob
+function loadSuggestions(){
+  if(!suggestionJob)suggestionJob=Promise.all([loadPicks(),import('./catalogue.js')])
+    .then(([{candidates},{catalogue}])=>{
+      suggestions=new Map([...catalogue,...candidates,...demo].map(b=>[normalize(b.title),b]))
+      if(manualDialog.open)$('entryTitle').oninput()
+    }).catch(()=>{suggestionJob=null})
+  return suggestionJob
+}
 let entries=[],editing=-1,score=0,autoAuthor='',draftOpen=false
 const starButtons=Array.from({length:5},(_,index)=>{
   const button=make('button','☆')
@@ -737,10 +783,16 @@ function openManual(event){
   if(!data)revision++
   draftOpen=true
   manualDialog.showModal()
+  loadSuggestions()
 }
 $('manual').onclick=$('manageBooks').onclick=$('addAnother').onclick=openManual
-$('entry').onsubmit=e=>{
+let entryPending=false
+$('entry').onsubmit=async e=>{
   e.preventDefault()
+  if(entryPending)return
+  entryPending=true
+  try{await loadSuggestions()}finally{entryPending=false}
+  if(!manualDialog.open)return
   const finish=e.submitter===$('unwrap')
   const title=$('entryTitle').value,author=$('entryAuthor').value,pages=$('entryPages').value
   if(!finish||!entries.length||editing>=0||title.trim()||author.trim()||pages||score){
@@ -901,7 +953,7 @@ async function previewStory(){
   a.setAttribute('aria-disabled','true')
   a.textContent='preparing'
   $('exportNote').textContent=''
-  await ready
+  await ready()
   if(id!==renderId)return
   try{
     const chosen=storyBooks(data.books,selection)
@@ -929,7 +981,9 @@ async function previewStory(){
     preview.showModal()
   }
 }
-// Start while lettering and the shelf canvas are being prepared.
-if(!$('welcome').hidden)demo.forEach(b=>warmCover(b))
-await ready
+// Paint immediately instead of waiting on every font and remote cover.
 drawHome(true)
+homeReady.then(()=>{
+  // Repaint once the sample typefaces are available; do not restart the animation.
+  drawHome()
+})

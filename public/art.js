@@ -14,7 +14,15 @@ const sample=[
 export const demo=sample.map(([title,author,rating,pages,path,summary])=>({
   title,author,rating,pages,reading:!pages,cover:'/cover/'+path+'.jpg',summary,id:path.split('/')[1]
 }))
-const fontsReady=Promise.all(['Pen','Hand','Soft','Tall','Moda','Sans','Poster','Narrow','Block','Garamond'].map(f=>document.fonts.load('24px '+f,'öyle Şğİ')))
+const fontJobs=new Map()
+function loadFonts(faces){
+  return Promise.all(faces.map(face=>{
+    if(!fontJobs.has(face))fontJobs.set(face,document.fonts.load('24px '+face,'öyle Şğİ').catch(()=>[]))
+    return fontJobs.get(face)
+  }))
+}
+// The sample shelf uses only these faces. The others are needed for custom books.
+export const homeReady=loadFonts(['Moda','Sans','Poster','Narrow','Block','Garamond'])
 const paper=document.createElement('canvas')
 paper.width=paper.height=320
 const px=paper.getContext('2d'),grain=px.createImageData(320,320)
@@ -629,14 +637,14 @@ function layout(books){
   const height=Math.max(...specs.map(s=>s.h))+12
   return {specs,width,height}
 }
-export function paint(canvas,books,tile=false,lean=books.length>1,{separate=false,printSize=false}={}){
+export function paint(canvas,books,tile=false,lean=books.length>1,{separate=false,printSize=false,maxWidth=2300}={}){
   const {specs,width,height:natural}=layout(books)
   const height=tile?372:natural
   const pad=tile?1.6:7
   // Rotate the last volume as one object. Leave room for its foot on the right.
   const angle=lean?-5.5*Math.PI/180:0
   const span=width+2*pad-specs.at(-1).h*Math.sin(angle)
-  const scale=printSize?Math.min(5,2850/span):tile?2.25:Math.min(4,2300/span)
+  const scale=printSize?Math.min(5,2850/span):tile?2.25:Math.min(4,maxWidth/span)
   canvas.width=Math.ceil(span*scale)
   canvas.height=Math.ceil(height*scale)
   const c=separate?null:canvas.getContext('2d',{willReadFrequently:true})
@@ -729,13 +737,19 @@ export async function tint(b){
 // The first line reuses the actual pen paths from the wordmark.
 const glyphs=new Map()
 const wordmark=document.querySelector('#welcome h1 img')
-const lettering=fetch(wordmark.src).then(r=>r.text()).then(svg=>{
+let artworkReady
+export function ready(){
+  if(artworkReady)return artworkReady
+  const lettering=fetch(wordmark.src).then(r=>r.text()).then(svg=>{
   const doc=new DOMParser().parseFromString(svg,'image/svg+xml')
   for(const el of doc.querySelectorAll('path[data-advance]')){
     glyphs.set(el.id,{path:new Path2D(el.getAttribute('d')),width:Number(el.getAttribute('data-advance'))})
   }
 }).catch(()=>{}) // The image and native text still work if SVG parsing fails.
-export const ready=Promise.all([fontsReady,lettering,wordmark.decode()])
+  return artworkReady=Promise.all([
+    homeReady,loadFonts(['Pen','Hand','Soft','Tall']),lettering,wordmark.decode().catch(()=>{})
+  ])
+}
 const marks={
   '\u0308':'M-14-13v1M12-13v1','\u0327':'M2 86Q14 96-7 103',
   '\u0306':'M-16-20Q0-1 16-20','\u0301':'M-7-9L9-24',
@@ -762,7 +776,7 @@ export function headline(canvas,name,ratio=1){
   canvas.width=1490*ratio
   canvas.height=(258+offset)*ratio
   c.scale(ratio,ratio)
-  c.drawImage(wordmark,0,offset,1490,258)
+  if(wordmark.complete&&wordmark.naturalWidth)c.drawImage(wordmark,0,offset,1490,258)
   if(!owner)return
   c.save()
   c.translate((1490-(width-16)*scale)/2,74*scale)

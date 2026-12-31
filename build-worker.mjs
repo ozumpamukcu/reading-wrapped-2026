@@ -15,7 +15,7 @@ for(const file of ['public/books.js','goodreads.js','public/picks.js','api.js'])
   source.push(code.replace(/^import .*$/gm,'').replace(/^export /gm,''))
 }
 source.push('const assets='+JSON.stringify(assets))
-source.push('function asset(file){if(Object.hasOwn(assets,file))return Uint8Array.from(atob(assets[file]),x=>x.charCodeAt(0))}')
+source.push('const decoded=new Map();function asset(file){if(!Object.hasOwn(assets,file))return;if(decoded.has(file))return decoded.get(file);const raw=atob(assets[file]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);decoded.set(file,bytes);return bytes}')
 source.push('export default {fetch(request){return serve(request,asset)}}')
 await mkdir('dist/server',{recursive:true})
 await writeFile('dist/server/index.js',source.join('\n'))
